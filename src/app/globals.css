@@ -1,7 +1,6 @@
-/* Deni's College Admin — dark (default) + light theme. One file for every page.
-   Every colour comes from a variable; THEME_INIT_SCRIPT (src/lib/theme.js) sets <html data-theme="dark|light">. */
-:root{--bg:#000;--s1:#09090a;--s2:#151517;--line:#222225;--line2:#333337;--tx:#f5f5f6;--mu:#8e8e96;--err:#f87171;--ok:#4ade80;--ring:#8ab4ff;--inv:#fff;--on-inv:#000;--field:#000;--bar:#3d3d42;--hover:#0e0e0f;--ph:#55555c;--shadow:#000;--glass:rgba(0,0,0,.85);color-scheme:dark}
-:root[data-theme=light]{--bg:#fafafa;--s1:#fff;--s2:#f1f1f3;--line:#e6e6ea;--line2:#d4d4da;--tx:#0b0b0d;--mu:#6a6a73;--err:#dc2626;--ok:#15803d;--ring:#2563eb;--inv:#0b0b0d;--on-inv:#fff;--field:#fff;--bar:#cfcfd6;--hover:#f5f5f7;--ph:#a1a1aa;--shadow:rgba(0,0,0,.14);--glass:rgba(250,250,250,.85);color-scheme:light}
+/* shadcn-compatible neutral tokens; legacy aliases keep existing feature styles consistent. */
+:root{--background:#fff;--foreground:#09090b;--card:#fff;--popover:#fff;--primary:#18181b;--primary-foreground:#fafafa;--secondary:#f4f4f5;--secondary-foreground:#18181b;--muted:#f4f4f5;--muted-foreground:#71717a;--accent:#f4f4f5;--accent-foreground:#18181b;--destructive:#ef4444;--border:#e4e4e7;--input:#e4e4e7;--ring:#18181b;--radius:8px;--bg:var(--background);--s1:var(--card);--s2:var(--secondary);--line:var(--border);--line2:#d4d4d8;--tx:var(--foreground);--mu:var(--muted-foreground);--err:var(--destructive);--ok:#15803d;--inv:var(--primary);--on-inv:var(--primary-foreground);--field:var(--background);--bar:#d4d4d8;--hover:var(--accent);--ph:#a1a1aa;--shadow:rgba(0,0,0,.12);--glass:rgba(255,255,255,.9);color-scheme:light}
+:root[data-theme=dark]{--background:#09090b;--foreground:#fafafa;--card:#09090b;--popover:#09090b;--primary:#fafafa;--primary-foreground:#18181b;--secondary:#27272a;--secondary-foreground:#fafafa;--muted:#27272a;--muted-foreground:#a1a1aa;--accent:#27272a;--accent-foreground:#fafafa;--destructive:#7f1d1d;--border:#27272a;--input:#27272a;--ring:#d4d4d8;--line2:#3f3f46;--ok:#4ade80;--bar:#3f3f46;--ph:#71717a;--shadow:rgba(0,0,0,.5);--glass:rgba(9,9,11,.9);color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -36,22 +35,52 @@ main{grid-column:2;width:100%;max-width:1240px;margin:0 auto;padding:28px 32px 7
 .head h1{font-size:24px;font-weight:600;letter-spacing:-.02em}
 .head .row{display:flex;flex-wrap:wrap;gap:8px}
 
+/* ---- Shared shadcn-style primitives ---- */
+.ui-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:var(--radius);background:var(--primary);color:var(--primary-foreground);font:inherit;font-weight:500;font-size:14px;line-height:1;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,border-color .15s,opacity .15s}
+.ui-button:hover{opacity:.9}
+.ui-button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.ui-button:disabled{pointer-events:none;opacity:.5}
+.ui-button--default{background:var(--primary);color:var(--primary-foreground)}
+.ui-button--destructive{background:var(--destructive);color:#fff}
+.ui-button--outline{border-color:var(--input);background:var(--background);color:var(--foreground)}
+.ui-button--outline:hover,.ui-button--secondary:hover{background:var(--accent);color:var(--accent-foreground)}
+.ui-button--secondary{background:var(--secondary);color:var(--secondary-foreground)}
+.ui-button--ghost{background:transparent;color:var(--foreground)}
+.ui-button--ghost:hover{background:var(--accent);color:var(--accent-foreground);opacity:1}
+.ui-button--link{background:transparent;color:var(--foreground);text-underline-offset:4px;text-decoration:underline}
+.ui-button--default,.ui-button--outline,.ui-button--secondary,.ui-button--ghost,.ui-button--link{border-color:transparent}
+.ui-button--outline{border-color:var(--input)}
+.ui-button--default,.ui-button--destructive,.ui-button--outline,.ui-button--secondary,.ui-button--ghost,.ui-button--link{height:36px;padding:0 14px}
+.ui-button--sm{height:32px;padding:0 12px;font-size:13px}
+.ui-button--lg{height:40px;padding:0 24px}
+.ui-button--icon{width:36px;height:36px;padding:0}
+.ui-card{border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--foreground)}
+.ui-card-header{display:grid;gap:6px;padding:24px 24px 0}
+.ui-card-title{font-size:18px;font-weight:600;line-height:1}
+.ui-card-description{font-size:14px;color:var(--muted-foreground)}
+.ui-card-content{padding:24px}
+.ui-card-footer{display:flex;align-items:center;padding:0 24px 24px}
+.ui-input{display:flex;height:36px;width:100%;min-width:0;border:1px solid var(--input);border-radius:var(--radius);background:var(--background);padding:0 12px;color:var(--foreground);font:inherit;box-shadow:0 1px 2px var(--shadow)}
+.ui-input::placeholder{color:var(--muted-foreground)}
+.ui-input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.ui-input:disabled{cursor:not-allowed;opacity:.5}
+
 /* ---- Controls ---- */
-.btn{height:36px;padding:0 14px;border-radius:9px;border:1px solid transparent;background:var(--inv);color:var(--on-inv);font:500 14px/1 inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;transition:opacity .15s,background .15s}
+.btn{height:36px;padding:0 14px;border-radius:var(--radius);border:1px solid transparent;background:var(--inv);color:var(--on-inv);font:inherit;font-weight:500;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;transition:opacity .15s,background .15s}
 .btn:hover{opacity:.88}
 .btn:disabled{opacity:.5;cursor:wait}
 .btn.ghost{background:transparent;color:var(--tx);border-color:var(--line2)}
 .btn.ghost:hover{background:var(--s2);opacity:1}
 .btn.danger{background:#dc2626;color:#fff}
-.icon-btn{width:34px;height:34px;border-radius:9px;border:0;background:transparent;color:var(--mu);display:inline-grid;place-items:center;cursor:pointer}
+.icon-btn{width:34px;height:34px;border-radius:var(--radius);border:0;background:transparent;color:var(--mu);display:inline-grid;place-items:center;cursor:pointer}
 .icon-btn:hover{background:var(--s2);color:var(--tx)}
 .icon-btn.danger:hover{color:var(--err)}
-input,select,textarea{width:100%;min-height:38px;padding:8px 12px;border-radius:9px;border:1px solid var(--line2);background:var(--field);color:var(--tx);font:inherit;transition:border-color .15s}
+input,select,textarea{width:100%;min-height:38px;padding:8px 12px;border-radius:var(--radius);border:1px solid var(--line2);background:var(--field);color:var(--tx);font:inherit;transition:border-color .15s}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--tx)}
 input::placeholder,textarea::placeholder{color:var(--ph)}
 textarea{resize:vertical}
 input[type=checkbox]{width:auto;min-height:0;accent-color:var(--inv)}
-.card{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);padding:18px}
 
 /* ---- Dashboard ---- */
 .mods,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin-bottom:12px}
@@ -125,7 +154,7 @@ dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(2px)}
 .dh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 14px 20px;border-bottom:1px solid var(--line)}
 .dh h2{font-size:16px;font-weight:600}
 .tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
-.tab{padding:11px 12px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mu);font:500 14px inherit;cursor:pointer;white-space:nowrap}
+.tab{padding:11px 12px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mu);font:inherit;font-weight:500;font-size:14px;cursor:pointer;white-space:nowrap}
 .tab.on{color:var(--tx);border-color:var(--tx)}
 .db{flex:1;overflow:auto;padding:20px}
 .dfoot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}

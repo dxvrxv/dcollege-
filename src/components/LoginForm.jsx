@@ -2,6 +2,10 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { db } from '@/lib/supabase';
+import { APP_CONFIG } from '@/lib/config';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 // hanya izinkan tujuan berupa halaman lokal (cegah open redirect)
 const nextUrl = () => {
@@ -37,22 +41,22 @@ export default function LoginForm() {
 
   return (
     <div className="login">
-      <form className="card lg-card" onSubmit={submit} noValidate>
+      <Card as="form" className="lg-card" onSubmit={submit} noValidate>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 600 }}>Masuk</h1>
-          <p className="muted">Deni’s College · Admin</p>
+          <p className="muted">{APP_CONFIG.name} · Admin</p>
         </div>
         <label>
           Email
-          <input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
+          <Input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
         </label>
         <label>
           Kata sandi
-          <input type="password" autoComplete="current-password" required value={pw} onChange={e => setPw(e.target.value)} />
+          <Input type="password" autoComplete="current-password" required value={pw} onChange={e => setPw(e.target.value)} />
         </label>
         <p className="lg-err" role="alert">{err}</p>
-        <button className="btn" disabled={busy}>{busy ? 'Memproses…' : 'Masuk'}</button>
-      </form>
+        <Button type="submit" className="btn" disabled={busy}>{busy ? 'Memproses…' : 'Masuk'}</Button>
+      </Card>
     </div>
   );
 }

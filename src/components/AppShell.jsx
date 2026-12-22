@@ -6,6 +6,10 @@ import Icon from './Icon';
 import { db } from '@/lib/supabase';
 import { NAV, isActive } from '@/lib/constants';
 import { getTheme, setTheme } from '@/lib/theme';
+import { APP_CONFIG } from '@/lib/config';
+import { useLocalStorage } from '@/hooks/use-local-storage';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Button } from '@/components/ui/button';
 
 /* Sidebar + top bar mobile + auth guard. Tanpa sesi login, isi halaman tidak ditampilkan.
    Keamanan data tetap bertumpu pada RLS di Supabase (supabase/security.sql). */
@@ -14,9 +18,12 @@ export default function AppShell({ children }) {
   const pathname = usePathname();
   const [ready, setReady] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
-  const [theme, setThemeState] = useState('dark');
-  const [dataOpen, setDataOpen] = useState(true);
-  const [absensiOpen, setAbsensiOpen] = useState(true);
+  const [theme, setThemeState] = useState(APP_CONFIG.defaultTheme);
+  const [dataPreference, setDataPreference] = useLocalStorage(APP_CONFIG.storage.dataNavigation, 'open');
+  const [attendancePreference, setAttendancePreference] = useLocalStorage(APP_CONFIG.storage.attendanceNavigation, 'open');
+  const dataOpen = dataPreference === 'open';
+  const absensiOpen = attendancePreference === 'open';
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     let alive = true;
@@ -36,32 +43,21 @@ export default function AppShell({ children }) {
 
   useEffect(() => setThemeState(getTheme()), []);
   useEffect(() => {
-    try {
-      setDataOpen(localStorage.getItem('dcollege:data-nav') !== 'closed');
-    } catch {}
-    try {
-      setAbsensiOpen(localStorage.getItem('dcollege:absensi-nav') !== 'closed');
-    } catch {}
-  }, []);
-  useEffect(() => {
     const dataNav = NAV.find(item => item.id === 'data');
     const inDataSection = dataNav?.children.some(child => pathname === child.href || pathname.startsWith(child.href + '/'));
     const next = !!inDataSection;
-    setDataOpen(next);
-    try {
-      localStorage.setItem('dcollege:data-nav', next ? 'open' : 'closed');
-    } catch {}
+    setDataPreference(next ? 'open' : 'closed');
     const absensiNav = NAV.find(item => item.id === 'absensi');
     const inAbsensiSection = absensiNav?.children.some(child => pathname === child.href || pathname.startsWith(child.href + '/'));
     const nextAbsensi = !!inAbsensiSection;
-    setAbsensiOpen(nextAbsensi);
-    try {
-      localStorage.setItem('dcollege:absensi-nav', nextAbsensi ? 'open' : 'closed');
-    } catch {}
-  }, [pathname]);
+    setAttendancePreference(nextAbsensi ? 'open' : 'closed');
+  }, [pathname, setAttendancePreference, setDataPreference]);
 
   // menu mobile: tutup saat pindah halaman; kelas nav-open dipakai CSS pada <body>
   useEffect(() => setNavOpen(false), [pathname]);
+  useEffect(() => {
+    if (!isMobile) setNavOpen(false);
+  }, [isMobile]);
   useEffect(() => {
     document.body.classList.toggle('nav-open', navOpen);
     return () => document.body.classList.remove('nav-open');
@@ -80,20 +76,20 @@ export default function AppShell({ children }) {
   return (
     <>
       <header className="topbar">
-        <button type="button" className="icon-btn" aria-label="Buka menu" onClick={() => setNavOpen(true)}>
+        <Button variant="ghost" size="icon" className="icon-btn" aria-label="Buka menu" onClick={() => setNavOpen(true)}>
           <Icon name="menu" size={20} />
-        </button>
-        Deni’s College
-        <button type="button" className="icon-btn" title={themeLabel} aria-label={themeLabel} onClick={flip}>
+        </Button>
+        {APP_CONFIG.shortName}
+        <Button variant="ghost" size="icon" className="icon-btn" title={themeLabel} aria-label={themeLabel} onClick={flip}>
           <Icon name={light ? 'moon' : 'sun'} size={20} />
-        </button>
+        </Button>
       </header>
 
       <aside className="side">
         <Link className="brand" href="/">
           <span className="logo">D</span>
           <span>
-            Deni’s College<small>Admin</small>
+            {APP_CONFIG.name}<small>Admin</small>
           </span>
         </Link>
         <nav>
@@ -110,30 +106,23 @@ export default function AppShell({ children }) {
             return (
               <div key={n.id} className="nav-group">
                 {n.children ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     className={'nav data-toggle' + (on ? ' on' : '')}
                     aria-expanded={n.id === 'absensi' ? absensiOpen : dataOpen}
                     onClick={() => {
                       if (n.id === 'absensi') {
-                        const next = !absensiOpen;
-                        setAbsensiOpen(next);
-                        try {
-                          localStorage.setItem('dcollege:absensi-nav', next ? 'open' : 'closed');
-                        } catch {}
+                        setAttendancePreference(absensiOpen ? 'closed' : 'open');
                       } else {
-                        const next = !dataOpen;
-                        setDataOpen(next);
-                        try {
-                          localStorage.setItem('dcollege:data-nav', next ? 'open' : 'closed');
-                        } catch {}
+                        setDataPreference(dataOpen ? 'closed' : 'open');
                       }
                     }}
                   >
                     <Icon name={n.icon} />
                     {n.label}
                     <Icon name="chev" size={16} />
-                  </button>
+                  </Button>
                 ) : (
                   <Link className={'nav' + (on ? ' on' : '')} href={n.href} aria-current={on ? 'page' : undefined} onClick={() => setNavOpen(false)}>
                     <Icon name={n.icon} />
@@ -158,14 +147,14 @@ export default function AppShell({ children }) {
             );
           })}
         </nav>
-        <button type="button" className="nav theme" title={themeLabel} aria-label={themeLabel} onClick={flip}>
+        <Button type="button" variant="ghost" className="nav theme" title={themeLabel} aria-label={themeLabel} onClick={flip}>
           <Icon name={light ? 'moon' : 'sun'} />
           {light ? 'Mode gelap' : 'Mode terang'}
-        </button>
-        <button type="button" className="nav" onClick={logout}>
+        </Button>
+        <Button type="button" variant="ghost" className="nav" onClick={logout}>
           <Icon name="out" />
           Keluar
-        </button>
+        </Button>
       </aside>
       <div className="scrim" onClick={() => setNavOpen(false)} />
 

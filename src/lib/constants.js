@@ -1,9 +1,10 @@
 /* Konstanta bersama. Menambah halaman baru: buat folder di src/app/(app)/<nama>/page.jsx,
    lalu beri entri NAV-nya `href`. Sidebar dan kartu modul di dashboard muncul otomatis. */
+import { APP_CONFIG } from './config';
 
 export const TABLE = 'FORMULIR PENDAFTARAN SISWA';
 export const KELAS = ['5 SD', '6 SD', '7 SMP', '8 SMP', '9 SMP', '10 SMA', '11 SMA', '12 SMA', 'ALUMNI'];
-export const DRAFT_KEY = 'dcollege:draft:siswa'; // draf form "Tambah pelajar" (localStorage)
+export const DRAFT_KEY = APP_CONFIG.storage.studentDraft; // draf form "Tambah pelajar" (localStorage)
 
 export const hasDraft = () => {
   try {

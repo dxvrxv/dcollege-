@@ -1,6 +1,6 @@
 # Deni’s College Admin
 
-Aplikasi admin (Next.js App Router + Supabase). Dikonversi dari versi HTML/CSS/JS statis dengan tampilan dan fitur yang sama.
+Aplikasi admin (Next.js App Router + Supabase) dengan komponen UI bersama dan konfigurasi terpusat.
 
 ## Menjalankan di komputer
 1. Di Supabase SQL Editor jalankan `supabase/migration.sql`, lalu `supabase/security.sql`.
@@ -28,6 +28,8 @@ src/app/
   api/attendance/tap/   endpoint untuk ESP32 (RFID)
 src/components/         AppShell, Dashboard, Modal, Autocomplete, siswa/*, absensi/*
 src/lib/
+  config.js             nama aplikasi, tema bawaan, warna browser, dan kunci penyimpanan
+  theme.js              pengaturan tema terang/gelap sebelum halaman dirender
   supabase.js           klien Supabase + fetchAll
   constants.js          TABLE, KELAS, NAV (menu)
   siswa-config.js       program per kelas, rencana tes, kolom Excel (edit di sini)
@@ -35,6 +37,12 @@ src/lib/
   excel.js              ekspor/impor/template Excel (SheetJS dimuat saat dibutuhkan)
 supabase/               SQL migrasi + keamanan (RLS)
 ```
+
+## Konfigurasi dan komponen UI
+Branding, tema awal, warna browser, dan kunci penyimpanan berada di `src/lib/config.js`.
+Komponen bersama bergaya shadcn berada di `src/components/ui/` dan hook lintas halaman
+di `src/hooks/`. Token warna terpusat di awal `src/app/globals.css`; tema terang adalah
+default dan tema gelap tetap tersedia dari tombol tema.
 
 ## Absensi RFID
 1. Jalankan skema tabel `users`, `shifts`, `attendances` (schema.sql), lalu `supabase/people-schema.sql` dan `supabase/attendance-policies.sql` agar admin yang login dapat mengelola data.
