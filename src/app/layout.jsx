@@ -2,24 +2,25 @@ import { Geist } from 'next/font/google';
 import './globals.css';
 import UiHost from '@/components/UiHost';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
+import { APP_CONFIG } from '@/lib/config';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
 
 export const metadata = {
-  title: { default: 'Deni’s College', template: '%s | Deni’s College' },
-  description: 'Aplikasi admin Deni’s College',
+  title: { default: APP_CONFIG.name, template: `%s | ${APP_CONFIG.name}` },
+  description: APP_CONFIG.description,
   robots: { index: false, follow: false }, // aplikasi admin internal
 };
 
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#000000',
+  themeColor: APP_CONFIG.themeColor[APP_CONFIG.defaultTheme],
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="id" data-theme="dark" suppressHydrationWarning>
+    <html lang="id" data-theme={APP_CONFIG.defaultTheme} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
