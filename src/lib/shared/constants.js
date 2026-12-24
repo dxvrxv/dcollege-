@@ -25,7 +25,7 @@ export const NAVIGATION_ITEMS = [
     children: [
       { id: 'pelajar', label: 'Pelajar', href: '/students' },
       { id: 'pengajar', label: 'Pengajar', href: '/teachers' },
-      { id: 'karyawan', label: 'Karyawan', href: '/users' },
+      { id: 'staff', label: 'Staff', href: '/staff' },
     ],
   },
   { id: 'jadwal', label: 'Jadwal', icon: 'cal', desc: 'Jadwal kelas dan pengajar.' },
