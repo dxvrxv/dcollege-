@@ -7,7 +7,7 @@ import { downloadPeopleTemplate, makePeoplePlan, parsePeopleSheet } from '@/lib/
 import { loadXLSX } from '@/lib/shared/xlsx';
 import { showToast } from '@/lib/shared/feedback';
 
-export function PeopleImportDialog({ role, title, people, onClose, onDone }) {
+export function ImportDialog({ role, title, people, onClose, onDone }) {
   const fileRef = useRef(null);
   const [parsed, setParsed] = useState(null);
   const [fileName, setFileName] = useState('');

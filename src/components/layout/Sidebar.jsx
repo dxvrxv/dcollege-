@@ -43,8 +43,8 @@ export function Sidebar({
             }
 
             const isActive = isNavigationItemActive(navigationItem, pathname);
-            const isOpen = navigationItem.id === 'absensi' ? attendanceOpen : dataOpen;
-            const toggleOpen = navigationItem.id === 'absensi'
+            const isOpen = navigationItem.id === 'attendance' ? attendanceOpen : dataOpen;
+            const toggleOpen = navigationItem.id === 'attendance'
               ? () => setAttendanceOpen(!attendanceOpen)
               : () => setDataOpen(!dataOpen);
 

@@ -1,10 +1,10 @@
 'use client';
 import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import { RfidCards } from './RfidCards';
-import { RfidEnrollment } from './RfidEnrollment';
+import { RfidCards } from '@/components/templates/RfidCards';
+import { RfidEnrollment } from '@/components/templates/RfidEnrollment';
 
-export function KartuPage() {
+export function CardsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);

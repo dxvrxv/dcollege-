@@ -330,7 +330,7 @@ export function DashboardTemplate() {
               <h2>Absensi hari ini</h2>
               <small>{attendance ? `${attendance.length} catatan` : attendanceFailed ? 'Data tidak tersedia' : 'Memuat data…'}</small>
             </div>
-            <Link className="btn ghost" href="/absensi/laporan">Laporan</Link>
+            <Link className="btn ghost" href="/attendance/reports">Laporan</Link>
           </div>
           {attendance?.slice(0, 6).map(record => (
             <div className="li dash-attendance" key={record.id}>
