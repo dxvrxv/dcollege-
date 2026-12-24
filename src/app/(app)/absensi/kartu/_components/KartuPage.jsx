@@ -5,7 +5,7 @@ import RfidCards from './RfidCards';
 import RfidEnrollment from './RfidEnrollment';
 
 export default function KartuPage() {
-  const [q, setQ] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
 
@@ -30,13 +30,13 @@ export default function KartuPage() {
             type="search"
             placeholder="Cari nama atau UID kartu…"
             aria-label="Cari kartu"
-            value={q}
-            onChange={event => setQ(event.target.value)}
+            value={searchQuery}
+            onChange={event => setSearchQuery(event.target.value)}
           />
         </div>
       </div>
 
-      <RfidCards query={q} refreshToken={refreshToken} onChanged={refresh} />
+      <RfidCards query={searchQuery} refreshToken={refreshToken} onChanged={refresh} />
 
       {open && (
         <RfidEnrollment

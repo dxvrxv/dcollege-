@@ -35,21 +35,21 @@ export default function ShiftPage() {
     load();
   }, [load]);
 
-  function openForm(row = null) {
-    setEditingId(row?.id || null);
-    setForm(row ? {
-      nama_shift: row.nama_shift || '',
-      start_time: String(row.start_time || '').slice(0, 5),
-      end_time: String(row.end_time || '').slice(0, 5),
-      tolerance_minutes: row.tolerance_minutes ?? 0,
+  function openForm(shiftRecord = null) {
+    setEditingId(shiftRecord?.id || null);
+    setForm(shiftRecord ? {
+      nama_shift: shiftRecord.nama_shift || '',
+      start_time: String(shiftRecord.start_time || '').slice(0, 5),
+      end_time: String(shiftRecord.end_time || '').slice(0, 5),
+      tolerance_minutes: shiftRecord.tolerance_minutes ?? 0,
     } : EMPTY);
     setFormOpen(true);
   }
 
   function editSelected() {
-    const row = selected;
+    const selectedShift = selected;
     setSelected(null);
-    openForm(row);
+    openForm(selectedShift);
   }
 
   function reset() {
@@ -90,9 +90,9 @@ export default function ShiftPage() {
     await load();
   }
 
-  async function remove(row) {
-    if (!(await requestConfirmation(`Hapus shift ${row.nama_shift}? Riwayat absensi yang sudah menggunakan shift ini tetap tersimpan.`))) return;
-    const { error } = await supabaseClient.from('shifts').delete().eq('id', row.id);
+  async function remove(shiftRecord) {
+    if (!(await requestConfirmation(`Hapus shift ${shiftRecord.nama_shift}? Riwayat absensi yang sudah menggunakan shift ini tetap tersimpan.`))) return;
+    const { error } = await supabaseClient.from('shifts').delete().eq('id', shiftRecord.id);
     if (error) {
       showToast(error.message, 'err');
       return;
@@ -128,20 +128,20 @@ export default function ShiftPage() {
               ) : status === 'loading' ? (
                 <tr><td colSpan={4} className="empty">Memuat shift…</td></tr>
               ) : rows.length ? (
-                rows.map(row => (
+                rows.map(shiftRecord => (
                   <tr
-                    key={row.id}
-                    data-id={row.id}
+                    key={shiftRecord.id}
+                    data-id={shiftRecord.id}
                     tabIndex={0}
-                    onClick={() => setSelected(row)}
+                    onClick={() => setSelected(shiftRecord)}
                     onKeyDown={event => {
-                      if (event.key === 'Enter' && event.target === event.currentTarget) setSelected(row);
+                      if (event.key === 'Enter' && event.target === event.currentTarget) setSelected(shiftRecord);
                     }}
                   >
-                    <td><b>{row.nama_shift}</b></td>
-                    <td>{String(row.start_time).slice(0, 5)}</td>
-                    <td>{String(row.end_time).slice(0, 5)}</td>
-                    <td>{row.tolerance_minutes ?? 0} menit</td>
+                    <td><b>{shiftRecord.nama_shift}</b></td>
+                    <td>{String(shiftRecord.start_time).slice(0, 5)}</td>
+                    <td>{String(shiftRecord.end_time).slice(0, 5)}</td>
+                    <td>{shiftRecord.tolerance_minutes ?? 0} menit</td>
                   </tr>
                 ))
               ) : (

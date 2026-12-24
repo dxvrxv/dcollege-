@@ -8,35 +8,35 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 
 // Accept only local destinations to prevent open redirects.
-const nextUrl = () => {
-  const n = new URLSearchParams(window.location.search).get('next') || '';
-  return /^\/(?!\/)[\w\-\/]*(\?[\w=&%-]*)?$/.test(n) ? n : '/';
+const getNextUrl = () => {
+  const requestedUrl = new URLSearchParams(window.location.search).get('next') || '';
+  return /^\/(?!\/)[\w\-\/]*(\?[\w=&%-]*)?$/.test(requestedUrl) ? requestedUrl : '/';
 };
 
 export default function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState('');
-  const [pw, setPw] = useState('');
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    supabaseClient.auth.getSession().then(({ data }) => {
-      if (data.session) router.replace(nextUrl());
+    supabaseClient.auth.getSession().then(({ data: sessionResponse }) => {
+      if (sessionResponse.session) router.replace(getNextUrl());
     });
   }, [router]);
 
-  async function submit(e) {
-    e.preventDefault();
-    setErr('');
-    setBusy(true);
-    const { error } = await supabaseClient.auth.signInWithPassword({ email: email.trim(), password: pw });
+  async function submit(loginEvent) {
+    loginEvent.preventDefault();
+    setErrorMessage('');
+    setIsSubmitting(true);
+    const { error } = await supabaseClient.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
-      setErr('Email atau kata sandi salah.');
-      setBusy(false);
+      setErrorMessage('Email atau kata sandi salah.');
+      setIsSubmitting(false);
       return;
     }
-    router.replace(nextUrl());
+    router.replace(getNextUrl());
   }
 
   return (
@@ -48,14 +48,14 @@ export default function LoginForm() {
         </div>
         <label>
           Email
-          <Input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
+          <Input type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} />
         </label>
         <label>
           Kata sandi
-          <Input type="password" autoComplete="current-password" required value={pw} onChange={e => setPw(e.target.value)} />
+          <Input type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} />
         </label>
-        <p className="lg-err" role="alert">{err}</p>
-        <Button type="submit" className="btn" disabled={busy}>{busy ? 'Memproses…' : 'Masuk'}</Button>
+        <p className="lg-err" role="alert">{errorMessage}</p>
+        <Button type="submit" className="btn" disabled={isSubmitting}>{isSubmitting ? 'Memproses…' : 'Masuk'}</Button>
       </Card>
     </div>
   );

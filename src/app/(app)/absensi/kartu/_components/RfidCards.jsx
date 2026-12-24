@@ -51,14 +51,14 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
   }, [cards, query]);
 
   async function saveCard(card) {
-    const uid = normalizeUid(uidDraft);
-    if (!/^(?:[0-9A-F]{2}){2,16}$/.test(uid)) {
+    const normalizedUid = normalizeUid(uidDraft);
+    if (!/^(?:[0-9A-F]{2}){2,16}$/.test(normalizedUid)) {
       showToast('UID harus berupa 4–32 digit heksadesimal.', 'err');
       return;
     }
     if (card.active && !activeDraft && !(await requestConfirmation(`Nonaktifkan kartu ${card.rfid_uid} untuk ${card.nama}? Pengguna ini tidak dapat melakukan absensi sampai diaktifkan kembali.`))) return;
     setBusyId(card.id);
-    const { error } = await supabaseClient.from('users').update({ rfid_uid: uid, active: activeDraft }).eq('id', card.id);
+    const { error } = await supabaseClient.from('users').update({ rfid_uid: normalizedUid, active: activeDraft }).eq('id', card.id);
     setBusyId(null);
     if (error) {
       showToast(error.code === '23505' ? 'UID kartu sudah dipakai orang lain.' : error.message, 'err');

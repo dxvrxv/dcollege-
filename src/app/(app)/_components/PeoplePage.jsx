@@ -13,8 +13,8 @@ import PeopleImportDialog from './PeopleImportDialog';
 export default function PeoplePage({ role, title }) {
   const [people, setPeople] = useState([]);
   const [status, setStatus] = useState('loading');
-  const [qInput, setQInput] = useState('');
-  const [q, setQ] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [viewing, setViewing] = useState(null);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -59,31 +59,31 @@ export default function PeoplePage({ role, title }) {
   }, [load]);
 
   useEffect(() => {
-    const t = setTimeout(() => setQ(qInput), 200);
-    return () => clearTimeout(t);
-  }, [qInput]);
+    const searchDebounceTimeout = setTimeout(() => setSearchQuery(searchInput), 200);
+    return () => clearTimeout(searchDebounceTimeout);
+  }, [searchInput]);
 
   const rows = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return people.filter(p => {
+    const normalizedSearchQuery = searchQuery.trim().toLowerCase();
+    return people.filter(person => {
       const searchable = [
-        p.nama,
-        p.kode_pengajar,
-        p.nomor_identitas,
-        p.jenis_kelamin,
-        p.tanggal_lahir,
-        p.email,
-        p.nomor_ponsel,
-        p.alamat,
-        p.pendidikan_terakhir,
-        p.tanggal_mulai,
-        p.posisi,
-        p.unit_kerja,
-        ...(p.mata_pelajaran || []),
+        person.nama,
+        person.kode_pengajar,
+        person.nomor_identitas,
+        person.jenis_kelamin,
+        person.tanggal_lahir,
+        person.email,
+        person.nomor_ponsel,
+        person.alamat,
+        person.pendidikan_terakhir,
+        person.tanggal_mulai,
+        person.posisi,
+        person.unit_kerja,
+        ...(person.mata_pelajaran || []),
       ];
-      return (!needle || searchable.join(' ').toLowerCase().includes(needle)) && passesPeopleFilters(p, filterFields, filters);
+      return (!normalizedSearchQuery || searchable.join(' ').toLowerCase().includes(normalizedSearchQuery)) && passesPeopleFilters(person, filterFields, filters);
     });
-  }, [people, q, filterFields, filters]);
+  }, [people, searchQuery, filterFields, filters]);
 
   async function submit(e) {
     e.preventDefault();
@@ -134,11 +134,11 @@ export default function PeoplePage({ role, title }) {
   }
 
   const resetFilters = () => {
-    setQInput('');
-    setQ('');
+    setSearchInput('');
+    setSearchQuery('');
     setFilters(emptyPeopleFilters(filterFields));
   };
-  const filtered = qInput || filterCount;
+  const filtered = searchInput || filterCount;
 
   return (
     <>
@@ -170,8 +170,8 @@ export default function PeoplePage({ role, title }) {
             type="search"
             placeholder="Cari nama, identitas, kontak, atau detail pekerjaan…"
             aria-label={`Cari ${title.toLowerCase()}`}
-            value={qInput}
-            onChange={e => setQInput(e.target.value)}
+            value={searchInput}
+            onChange={event => setSearchInput(event.target.value)}
           />
         </div>
         <button type="button" className="btn ghost" onClick={() => setFilterOpen(true)}>

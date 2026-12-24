@@ -2,16 +2,16 @@
 import { useEffect, useRef } from 'react';
 
 export default function Dialog({ onClose, className, label, backdrop = false, locked = false, children }) {
-  const ref = useRef(null);
+  const dialogRef = useRef(null);
 
   useEffect(() => {
-    const dialog = ref.current;
+    const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
   return (
     <dialog
-      ref={ref}
+      ref={dialogRef}
       className={className}
       aria-label={label}
       onCancel={event => {
@@ -19,11 +19,11 @@ export default function Dialog({ onClose, className, label, backdrop = false, lo
         if (!locked) onClose?.();
       }}
       onClose={() => {
-        if (locked) ref.current?.showModal();
+        if (locked) dialogRef.current?.showModal();
         else onClose?.();
       }}
       onClick={event => {
-        if (backdrop && !locked && event.target === ref.current) onClose?.();
+        if (backdrop && !locked && event.target === dialogRef.current) onClose?.();
       }}
     >
       {children}

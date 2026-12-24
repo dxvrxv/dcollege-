@@ -42,8 +42,8 @@ export async function exportStudentRowsToXlsx(rows) {
 export async function downloadStudentImportTemplate() {
   const XLSX = await loadXLSX();
   if (!XLSX) return;
-  const heads = [...STUDENT_EXCEL_COLUMNS.map(x => x[1]), 'Tingkat kelas', 'Nama kelas', 'Sudah mendapatkan fasilitas', 'Biaya pendaftaran', 'Biaya bimbel', 'Biaya jasmani', 'Biaya lainnya', 'Tanggal pendaftaran'];
-  const data = XLSX.utils.aoa_to_sheet([heads]);
+  const headers = [...STUDENT_EXCEL_COLUMNS.map(column => column[1]), 'Tingkat kelas', 'Nama kelas', 'Sudah mendapatkan fasilitas', 'Biaya pendaftaran', 'Biaya bimbel', 'Biaya jasmani', 'Biaya lainnya', 'Tanggal pendaftaran'];
+  const data = XLSX.utils.aoa_to_sheet([headers]);
   const help = XLSX.utils.aoa_to_sheet([
     ['Petunjuk impor'],
     ['Isi data di sheet "Data Pelajar" mulai baris 2. Hanya "Nama lengkap" yang wajib.'],
@@ -55,7 +55,7 @@ export async function downloadStudentImportTemplate() {
     [`Program: ${STUDENT_OPTIONS.programOptions.join(', ')}. Nama lain disimpan sebagai LAINNYA.`],
   ]);
   const book = XLSX.utils.book_new();
-  data['!cols'] = heads.map(() => ({ wch: 20 }));
+  data['!cols'] = headers.map(() => ({ wch: 20 }));
   help['!cols'] = [{ wch: 110 }];
   XLSX.utils.book_append_sheet(book, data, 'Data Pelajar');
   XLSX.utils.book_append_sheet(book, help, 'Petunjuk');
@@ -92,16 +92,18 @@ const STUDENT_IMPORT_HEADER_ALIASES = {
   biaya_pendaftaran: ['biayapendaftaran'], biaya_bimbel: ['biayabimbel'], biaya_jasmani: ['biayajasmani'], biaya_lainnya: ['biayalainnya'],
 };
 const STUDENT_IMPORT_TEXT_FIELDS = ['no_registrasi', 'nama_lengkap', 'nama_panggilan', 'tempat_lahir', 'alamat_siswa', 'asal_sekolah', 'rekomendasi', 'nama_ayah', 'pekerjaan_ayah', 'nama_ibu', 'pekerjaan_ibu', 'alamat_orangtua', 'keterangan_program_bimbel', 'nama_kelas'];
-const normalizeSpreadsheetHeader = h => String(h ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const STUDENT_IMPORT_FIELD_BY_HEADER = Object.fromEntries(Object.entries(STUDENT_IMPORT_HEADER_ALIASES).flatMap(([k, a]) => a.map(x => [x, k])));
+const normalizeSpreadsheetHeader = header => String(header ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const STUDENT_IMPORT_FIELD_BY_HEADER = Object.fromEntries(Object.entries(STUDENT_IMPORT_HEADER_ALIASES).flatMap(([fieldName, aliases]) => aliases.map(alias => [alias, fieldName])));
 
-const getTrimmedCellText = v => (v == null ? '' : String(v).trim());
-const findCaseInsensitiveOption = (list, v) => list.find(x => x.toLowerCase() === v.toLowerCase());
-const padTwoDigits = n => String(n).padStart(2, '0');
+const getTrimmedCellText = cellValue => (cellValue == null ? '' : String(cellValue).trim());
+const findCaseInsensitiveOption = (options, selectedValue) => options.find(option => option.toLowerCase() === selectedValue.toLowerCase());
+const padTwoDigits = number => String(number).padStart(2, '0');
 const MONTH_NUMBERS_BY_ABBREVIATION = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, ags: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
-const createValidatedDateParts = (y, m, d, t) => {
-  const x = new Date(y, m - 1, d);
-  return x.getFullYear() === y && x.getMonth() === m - 1 && x.getDate() === d && t.H < 24 && t.M < 60 ? { y, m, d, H: t.H, M: t.M } : null;
+const createValidatedDateParts = (year, month, day, timeParts) => {
+  const parsedDate = new Date(year, month - 1, day);
+  return parsedDate.getFullYear() === year && parsedDate.getMonth() === month - 1 && parsedDate.getDate() === day && timeParts.H < 24 && timeParts.M < 60
+    ? { y: year, m: month, d: day, H: timeParts.H, M: timeParts.M }
+    : null;
 };
 
 /* Parse Excel serials, ISO dates, localized dates, and optional times into date parts. */

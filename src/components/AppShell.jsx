@@ -93,45 +93,45 @@ export default function AppShell({ children }) {
           </span>
         </Link>
         <nav>
-          {NAVIGATION_ITEMS.map(n => {
-            if (!n.href)
+          {NAVIGATION_ITEMS.map(navigationItem => {
+            if (!navigationItem.href)
               return (
-                <a key={n.id} className="nav soon" aria-disabled="true">
-                  <Icon name={n.icon} />
-                  {n.label}
+                <a key={navigationItem.id} className="nav soon" aria-disabled="true">
+                  <Icon name={navigationItem.icon} />
+                  {navigationItem.label}
                   <em>Segera</em>
                 </a>
               );
-            const on = isNavigationItemActive(n, pathname);
+            const isActive = isNavigationItemActive(navigationItem, pathname);
             return (
-              <div key={n.id} className="nav-group">
-                {n.children ? (
+              <div key={navigationItem.id} className="nav-group">
+                {navigationItem.children ? (
                   <Button
                     type="button"
                     variant="ghost"
-                    className={'nav data-toggle' + (on ? ' on' : '')}
-                    aria-expanded={n.id === 'absensi' ? absensiOpen : dataOpen}
+                    className={'nav data-toggle' + (isActive ? ' on' : '')}
+                    aria-expanded={navigationItem.id === 'absensi' ? absensiOpen : dataOpen}
                     onClick={() => {
-                      if (n.id === 'absensi') {
+                      if (navigationItem.id === 'absensi') {
                         setAttendancePreference(absensiOpen ? 'closed' : 'open');
                       } else {
                         setDataPreference(dataOpen ? 'closed' : 'open');
                       }
                     }}
                   >
-                    <Icon name={n.icon} />
-                    {n.label}
+                    <Icon name={navigationItem.icon} />
+                    {navigationItem.label}
                     <Icon name="chev" size={16} />
                   </Button>
                 ) : (
-                  <Link className={'nav' + (on ? ' on' : '')} href={n.href} aria-current={on ? 'page' : undefined} onClick={() => setNavOpen(false)}>
-                    <Icon name={n.icon} />
-                    {n.label}
+                  <Link className={'nav' + (isActive ? ' on' : '')} href={navigationItem.href} aria-current={isActive ? 'page' : undefined} onClick={() => setNavOpen(false)}>
+                    <Icon name={navigationItem.icon} />
+                    {navigationItem.label}
                   </Link>
                 )}
-                {n.children && (
-                  <div className={'nav-sub' + ((n.id === 'absensi' ? absensiOpen : dataOpen) ? '' : ' collapsed')}>
-                    {n.children.map(child => (
+                {navigationItem.children && (
+                  <div className={'nav-sub' + ((navigationItem.id === 'absensi' ? absensiOpen : dataOpen) ? '' : ' collapsed')}>
+                    {navigationItem.children.map(child => (
                       <Link
                         key={child.id}
                         className={'nav sub' + (pathname === child.href ? ' on' : '')}

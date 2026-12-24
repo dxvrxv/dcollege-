@@ -8,53 +8,53 @@ import { formatDate, getStudentGradeLevel, formatIndonesianCurrency } from '@/li
 import { formatAttendanceTime, CHECK_IN_STATUS_LABELS, ROLE_LABELS, getTodayDateString } from '@/lib/attendance';
 import { showToast } from '@/lib/shared/feedback';
 
-const ym = d => d.getFullYear() * 12 + d.getMonth();
-const countBy = (list, fn) =>
-  list.reduce((m, s) => {
-    const k = fn(s);
-    if (k) m[k] = (m[k] || 0) + 1;
-    return m;
+const getYearMonthKey = date => date.getFullYear() * 12 + date.getMonth();
+const countBy = (records, getKey) =>
+  records.reduce((countsByKey, record) => {
+    const key = getKey(record);
+    if (key) countsByKey[key] = (countsByKey[key] || 0) + 1;
+    return countsByKey;
   }, {});
-const fmt = (d, o) => d.toLocaleDateString('id-ID', o);
+const formatDashboardDate = (date, options) => date.toLocaleDateString('id-ID', options);
 
 function HBars({ rows }) {
-  const max = Math.max(...rows.map(r => r[1]), 1);
+  const maximumCount = Math.max(...rows.map(row => row[1]), 1);
   if (!rows.length) return <p className="muted">Belum ada data.</p>;
-  return rows.map(([l, n]) => (
-    <div className="hb" key={l}>
-      <span title={l}>{l}</span>
-      <i><u style={{ width: `${(n / max) * 100}%` }} /></i>
-      <b>{n}</b>
+  return rows.map(([label, count]) => (
+    <div className="hb" key={label}>
+      <span title={label}>{label}</span>
+      <i><u style={{ width: `${(count / maximumCount) * 100}%` }} /></i>
+      <b>{count}</b>
     </div>
   ));
 }
 
 /* Registration chart ranges: 30 days, 12 months, or the full registration history. */
 function makeBuckets(mode, dates) {
-  const t = new Date();
+  const currentDate = new Date();
   if (mode === 'day') {
-    const list = Array.from({ length: 30 }, (_, i) => new Date(t.getFullYear(), t.getMonth(), t.getDate() - 29 + i));
-    const key = d => d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+    const dateList = Array.from({ length: 30 }, (_, index) => new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - 29 + index));
+    const getDateKey = date => date.getFullYear() * 400 + date.getMonth() * 32 + date.getDate();
     return {
-      keyOf: key,
-      range: `${fmt(list[0], { day: 'numeric', month: 'short' })} – ${fmt(list[29], { day: 'numeric', month: 'short', year: 'numeric' })}`,
-      items: list.map((d, i) => ({ key: key(d), label: i % 5 === 4 || i === 29 ? String(d.getDate()) : '', full: fmt(d, { day: 'numeric', month: 'long', year: 'numeric' }) })),
+      keyOf: getDateKey,
+      range: `${formatDashboardDate(dateList[0], { day: 'numeric', month: 'short' })} – ${formatDashboardDate(dateList[29], { day: 'numeric', month: 'short', year: 'numeric' })}`,
+      items: dateList.map((date, index) => ({ key: getDateKey(date), label: index % 5 === 4 || index === 29 ? String(date.getDate()) : '', full: formatDashboardDate(date, { day: 'numeric', month: 'long', year: 'numeric' }) })),
     };
   }
   if (mode === 'month') {
-    const list = Array.from({ length: 12 }, (_, i) => new Date(t.getFullYear(), t.getMonth() - 11 + i, 1));
+    const monthList = Array.from({ length: 12 }, (_, index) => new Date(currentDate.getFullYear(), currentDate.getMonth() - 11 + index, 1));
     return {
-      keyOf: d => ym(d),
-      range: `${fmt(list[0], { month: 'short', year: 'numeric' })} – ${fmt(list[11], { month: 'short', year: 'numeric' })}`,
-      items: list.map(d => ({ key: ym(d), label: fmt(d, { month: 'short' }), full: fmt(d, { month: 'long', year: 'numeric' }) })),
+      keyOf: date => getYearMonthKey(date),
+      range: `${formatDashboardDate(monthList[0], { month: 'short', year: 'numeric' })} – ${formatDashboardDate(monthList[11], { month: 'short', year: 'numeric' })}`,
+      items: monthList.map(date => ({ key: getYearMonthKey(date), label: formatDashboardDate(date, { month: 'short' }), full: formatDashboardDate(date, { month: 'long', year: 'numeric' }) })),
     };
   }
-  const y = t.getFullYear();
-  const from = dates.reduce((earliest, date) => Math.min(earliest, date.getFullYear()), y);
+  const currentYear = currentDate.getFullYear();
+  const firstYear = dates.reduce((earliestYear, date) => Math.min(earliestYear, date.getFullYear()), currentYear);
   return {
-    keyOf: d => d.getFullYear(),
-    range: from === y ? String(y) : `${from} – ${y}`,
-    items: Array.from({ length: y - from + 1 }, (_, i) => ({ key: from + i, label: String(from + i), full: String(from + i) })),
+    keyOf: date => date.getFullYear(),
+    range: firstYear === currentYear ? String(currentYear) : `${firstYear} – ${currentYear}`,
+    items: Array.from({ length: currentYear - firstYear + 1 }, (_, index) => ({ key: firstYear + index, label: String(firstYear + index), full: String(firstYear + index) })),
   };
 }
 
@@ -122,56 +122,56 @@ export default function Dashboard() {
     };
   }, []);
 
-  const d = useMemo(() => {
+  const dashboardMetrics = useMemo(() => {
     if (!data) return null;
-    const now = ym(new Date());
-    const month = s => (s.tanggal_pendaftaran ? ym(new Date(s.tanggal_pendaftaran)) : null);
-    const thisM = data.filter(s => month(s) === now).length;
-    const lastM = data.filter(s => month(s) === now - 1).length;
-    const diff = thisM - lastM;
+    const currentYearMonth = getYearMonthKey(new Date());
+    const getRegistrationYearMonth = student => (student.tanggal_pendaftaran ? getYearMonthKey(new Date(student.tanggal_pendaftaran)) : null);
+    const registrationsThisMonth = data.filter(student => getRegistrationYearMonth(student) === currentYearMonth).length;
+    const registrationsLastMonth = data.filter(student => getRegistrationYearMonth(student) === currentYearMonth - 1).length;
+    const monthlyRegistrationDifference = registrationsThisMonth - registrationsLastMonth;
     const registrations = data
-      .filter(s => s.tanggal_pendaftaran && !isNaN(new Date(s.tanggal_pendaftaran)))
-      .map(s => ({ date: new Date(s.tanggal_pendaftaran), amount: Number(s.rincian_biaya?.total) || 0 }));
-    const dates = registrations.map(row => row.date);
-    const kelas = countBy(data, getStudentGradeLevel);
-    const byDate = (firstStudent, secondStudent) =>
+      .filter(student => student.tanggal_pendaftaran && !isNaN(new Date(student.tanggal_pendaftaran)))
+      .map(student => ({ date: new Date(student.tanggal_pendaftaran), amount: Number(student.rincian_biaya?.total) || 0 }));
+    const registrationDates = registrations.map(registration => registration.date);
+    const studentsByGradeLevel = countBy(data, getStudentGradeLevel);
+    const compareRegistrationDates = (firstStudent, secondStudent) =>
       new Date(secondStudent.tanggal_pendaftaran || 0) - new Date(firstStudent.tanggal_pendaftaran || 0) ||
       secondStudent.id - firstStudent.id;
     return {
       stats: [
         ['Pelajar aktif', data.length, 'belum diarsipkan'],
-        ['Pendaftar bulan ini', thisM, `${diff >= 0 ? '+' : ''}${diff} dari bulan lalu`],
-        ['Total biaya', formatIndonesianCurrency(data.reduce((a, s) => a + (s.rincian_biaya?.total || 0), 0)), 'dari semua rincian biaya'],
-        ['Tanpa kontak', data.filter(s => !s.nomor_ponsel && !s.nomor_ponsel_ayah && !s.nomor_ponsel_ibu).length, 'belum ada nomor ponsel'],
+        ['Pendaftar bulan ini', registrationsThisMonth, `${monthlyRegistrationDifference >= 0 ? '+' : ''}${monthlyRegistrationDifference} dari bulan lalu`],
+        ['Total biaya', formatIndonesianCurrency(data.reduce((total, student) => total + (student.rincian_biaya?.total || 0), 0)), 'dari semua rincian biaya'],
+        ['Tanpa kontak', data.filter(student => !student.nomor_ponsel && !student.nomor_ponsel_ayah && !student.nomor_ponsel_ibu).length, 'belum ada nomor ponsel'],
       ],
-      dates,
+      dates: registrationDates,
       registrations,
-      kelasRows: [...GRADE_LEVELS, ...Object.keys(kelas).filter(k => !GRADE_LEVELS.includes(k))].filter(k => kelas[k]).map(k => [k, kelas[k]]),
-      progRows: Object.entries(countBy(data, s => s.pilihan_program_bimbel)).sort((a, b) => b[1] - a[1]).slice(0, 6),
-      recent: [...data].sort(byDate).slice(0, 6),
+      kelasRows: [...GRADE_LEVELS, ...Object.keys(studentsByGradeLevel).filter(gradeLevel => !GRADE_LEVELS.includes(gradeLevel))].filter(gradeLevel => studentsByGradeLevel[gradeLevel]).map(gradeLevel => [gradeLevel, studentsByGradeLevel[gradeLevel]]),
+      progRows: Object.entries(countBy(data, student => student.pilihan_program_bimbel)).sort((firstProgram, secondProgram) => secondProgram[1] - firstProgram[1]).slice(0, 6),
+      recent: [...data].sort(compareRegistrationDates).slice(0, 6),
     };
   }, [data]);
 
   const chart = useMemo(() => {
-    if (!d) return null;
-    const b = makeBuckets(mode, d.dates);
-    const by = new Map(b.items.map(x => [x.key, { ...x, n: 0, income: 0 }]));
-    d.registrations.forEach(row => {
-      const e = by.get(b.keyOf(row.date));
-      if (e) {
-        e.n++;
-        e.income += row.amount;
+    if (!dashboardMetrics) return null;
+    const buckets = makeBuckets(mode, dashboardMetrics.dates);
+    const bucketsByKey = new Map(buckets.items.map(bucket => [bucket.key, { ...bucket, registrationCount: 0, income: 0 }]));
+    dashboardMetrics.registrations.forEach(registration => {
+      const bucket = bucketsByKey.get(buckets.keyOf(registration.date));
+      if (bucket) {
+        bucket.registrationCount++;
+        bucket.income += registration.amount;
       }
     });
-    const bars = [...by.values()];
+    const bars = [...bucketsByKey.values()];
     return {
       bars,
-      max: Math.max(...bars.map(x => x.n), 1),
-      total: bars.reduce((a, x) => a + x.n, 0),
-      income: bars.reduce((a, x) => a + x.income, 0),
-      range: b.range,
+      max: Math.max(...bars.map(bucket => bucket.registrationCount), 1),
+      total: bars.reduce((total, bucket) => total + bucket.registrationCount, 0),
+      income: bars.reduce((totalIncome, bucket) => totalIncome + bucket.income, 0),
+      range: buckets.range,
     };
-  }, [d, mode]);
+  }, [dashboardMetrics, mode]);
 
   const activePeople = people?.filter(person => person.active) || [];
   const teachingStaff = activePeople.filter(person => person.role === 'pengajar');
@@ -192,33 +192,33 @@ export default function Dashboard() {
       </div>
 
       <section className="mods" aria-label="Modul">
-        {NAVIGATION_ITEMS.filter(n => n.id !== 'dashboard').map(n => {
+        {NAVIGATION_ITEMS.filter(navigationItem => navigationItem.id !== 'dashboard').map(navigationItem => {
           const inner = (
             <>
-              <span className="ic"><Icon name={n.icon} size={20} /></span>
-              <b>{n.label}</b>
-              <p>{n.desc || ''}</p>
-              <span>{n.href ? (n.id === 'data' && data ? `${data.length} pelajar` : '') : 'Segera hadir'}</span>
+              <span className="ic"><Icon name={navigationItem.icon} size={20} /></span>
+              <b>{navigationItem.label}</b>
+              <p>{navigationItem.desc || ''}</p>
+              <span>{navigationItem.href ? (navigationItem.id === 'data' && data ? `${data.length} pelajar` : '') : 'Segera hadir'}</span>
             </>
           );
-          return n.href ? (
-            <Link key={n.id} href={n.href} className="card mod">{inner}</Link>
+          return navigationItem.href ? (
+            <Link key={navigationItem.id} href={navigationItem.href} className="card mod">{inner}</Link>
           ) : (
-            <div key={n.id} className="card mod soon">{inner}</div>
+            <div key={navigationItem.id} className="card mod soon">{inner}</div>
           );
         })}
       </section>
 
       <section className="stats" aria-label="Ringkasan">
-        {d
-          ? d.stats.map(([l, v, n]) => (
-              <div className="card stat" key={l}>
-                <span>{l}</span>
-                <b>{v}</b>
-                <small>{n}</small>
+        {dashboardMetrics
+          ? dashboardMetrics.stats.map(([label, value, note]) => (
+              <div className="card stat" key={label}>
+                <span>{label}</span>
+                <b>{value}</b>
+                <small>{note}</small>
               </div>
             ))
-          : !failed && [0, 1, 2, 3].map(i => <div className="card skel" key={i} />)}
+          : !failed && [0, 1, 2, 3].map(index => <div className="card skel" key={index} />)}
         {people
           ? [
               ['Pengajar aktif', teachingStaff.length, `${people.filter(person => person.role === 'pengajar' && !person.active).length} nonaktif`],
@@ -228,7 +228,7 @@ export default function Dashboard() {
                 <span>{label}</span><b>{value}</b><small>{note}</small>
               </div>
             ))
-          : !peopleFailed && [0, 1].map(i => <div className="card skel" key={`people-${i}`} />)}
+          : !peopleFailed && [0, 1].map(index => <div className="card skel" key={`people-${index}`} />)}
         {attendance
           ? [
               ['Hadir hari ini', presentCount, `${attendance.length} catatan absensi`],
@@ -239,7 +239,7 @@ export default function Dashboard() {
                 <span>{label}</span><b>{value}</b><small>{note}</small>
               </div>
             ))
-          : !attendanceFailed && [0, 1, 2].map(i => <div className="card skel" key={`attendance-${i}`} />)}
+          : !attendanceFailed && [0, 1, 2].map(index => <div className="card skel" key={`attendance-${index}`} />)}
       </section>
 
       <section className="panels">
@@ -250,19 +250,19 @@ export default function Dashboard() {
               <small>{chart ? `${chart.range} · ${chart.total} pendaftar · ${formatIndonesianCurrency(chart.income)}` : ''}</small>
             </div>
             <div className="seg" role="group" aria-label="Rentang waktu grafik">
-              {[['day', 'Hari'], ['month', 'Bulan'], ['year', 'Tahun']].map(([m, l]) => (
-                <button key={m} type="button" className={mode === m ? 'on' : undefined} aria-pressed={mode === m} onClick={() => setMode(m)}>{l}</button>
+              {[['day', 'Hari'], ['month', 'Bulan'], ['year', 'Tahun']].map(([rangeMode, label]) => (
+                <button key={rangeMode} type="button" className={mode === rangeMode ? 'on' : undefined} aria-pressed={mode === rangeMode} onClick={() => setMode(rangeMode)}>{label}</button>
               ))}
             </div>
           </div>
           <div className={'vb' + (mode === 'day' ? ' dense' : '')}>
-            {chart?.bars.map(x => (
-              <div key={x.key} title={`${x.full}: ${x.n} pendaftar · Pendapatan ${formatIndonesianCurrency(x.income)}`}>
+            {chart?.bars.map(bar => (
+              <div key={bar.key} title={`${bar.full}: ${bar.registrationCount} pendaftar · Pendapatan ${formatIndonesianCurrency(bar.income)}`}>
                 <i>
-                  {x.n || mode !== 'day' ? <b>{x.n}</b> : null}
-                  <u style={{ height: `${(x.n / chart.max) * 82}%` }} />
+                  {bar.registrationCount || mode !== 'day' ? <b>{bar.registrationCount}</b> : null}
+                  <u style={{ height: `${(bar.registrationCount / chart.max) * 82}%` }} />
                 </i>
-                <span>{x.label || '\u00a0'}</span>
+                <span>{bar.label || '\u00a0'}</span>
               </div>
             ))}
           </div>
@@ -271,18 +271,18 @@ export default function Dashboard() {
         <div className="card">
           <h2>Pendaftar terbaru</h2>
           <div>
-            {d?.recent.length ? (
-              d.recent.map(s => (
-                <Link className="li" key={s.id} href={`/siswa?id=${s.id}`}>
-                  <span className="av">{(s.nama_lengkap || '?').trim().slice(0, 1).toUpperCase()}</span>
+            {dashboardMetrics?.recent.length ? (
+              dashboardMetrics.recent.map(student => (
+                <Link className="li" key={student.id} href={`/siswa?id=${student.id}`}>
+                  <span className="av">{(student.nama_lengkap || '?').trim().slice(0, 1).toUpperCase()}</span>
                   <div>
-                    <b>{s.nama_lengkap || '-'}</b>
-                    <small>{[getStudentGradeLevel(s), s.pilihan_program_bimbel].filter(Boolean).join(', ') || 'Belum ada program'}</small>
+                    <b>{student.nama_lengkap || '-'}</b>
+                    <small>{[getStudentGradeLevel(student), student.pilihan_program_bimbel].filter(Boolean).join(', ') || 'Belum ada program'}</small>
                   </div>
-                  <small>{formatDate(s.tanggal_pendaftaran)}</small>
+                  <small>{formatDate(student.tanggal_pendaftaran)}</small>
                 </Link>
               ))
-            ) : d ? (
+            ) : dashboardMetrics ? (
               <p className="muted">Belum ada pendaftar.</p>
             ) : null}
           </div>
@@ -350,11 +350,11 @@ export default function Dashboard() {
 
         <div className="card">
           <h2>Pelajar per tingkat kelas</h2>
-          <div>{d && <HBars rows={d.kelasRows} />}</div>
+          <div>{dashboardMetrics && <HBars rows={dashboardMetrics.kelasRows} />}</div>
         </div>
         <div className="card">
           <h2>Pelajar per program</h2>
-          <div>{d && <HBars rows={d.progRows} />}</div>
+          <div>{dashboardMetrics && <HBars rows={dashboardMetrics.progRows} />}</div>
         </div>
       </section>
     </>

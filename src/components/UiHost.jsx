@@ -8,33 +8,33 @@ import { Button } from '@/components/ui/Button';
 export default function UiHost() {
   const [toasts, setToasts] = useState([]);
   const [confirm, setConfirm] = useState(null);
-  const seq = useRef(0);
+  const toastSequence = useRef(0);
 
   useEffect(
     () =>
-      subscribeToUiEvents(e => {
-        if (e.kind === 'toast') {
-          const id = ++seq.current;
-          setToasts(t => [...t, { id, msg: e.msg, type: e.type }]);
-          setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), e.type === 'err' ? 6000 : 3000);
-        } else if (e.kind === 'ask') {
-          setConfirm(e);
+      subscribeToUiEvents(event => {
+        if (event.kind === 'toast') {
+          const toastId = ++toastSequence.current;
+          setToasts(currentToasts => [...currentToasts, { id: toastId, msg: event.msg, type: event.type }]);
+          setTimeout(() => setToasts(currentToasts => currentToasts.filter(toast => toast.id !== toastId)), event.type === 'err' ? 6000 : 3000);
+        } else if (event.kind === 'ask') {
+          setConfirm(event);
         }
       }),
     [],
   );
 
-  const answer = v => {
-    confirm?.resolve(v);
+  const answer = answerValue => {
+    confirm?.resolve(answerValue);
     setConfirm(null);
   };
 
   return (
     <>
       <div id="toasts" aria-live="polite">
-        {toasts.map(t => (
-          <div key={t.id} className={'toast' + (t.type === 'err' ? ' err' : '')}>
-            {t.msg}
+        {toasts.map(toast => (
+          <div key={toast.id} className={'toast' + (toast.type === 'err' ? ' err' : '')}>
+            {toast.msg}
           </div>
         ))}
       </div>

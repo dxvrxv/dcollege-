@@ -5,8 +5,8 @@ let cached = null;
 export async function loadXLSX() {
   if (cached) return cached;
   try {
-    const mod = await import('xlsx');
-    cached = mod.default ?? mod;
+    const spreadsheetModule = await import('xlsx');
+    cached = spreadsheetModule.default ?? spreadsheetModule;
     return cached;
   } catch {
     showToast('Pustaka Excel gagal dimuat. Periksa koneksi internet.', 'err');

@@ -16,8 +16,8 @@ function adminClient() {
 }
 
 function normalizeUid(value) {
-  const uid = String(value || '').trim().replace(/[\s:-]/g, '').toUpperCase();
-  return /^(?:[0-9A-F]{2}){2,16}$/.test(uid) ? uid : null;
+  const normalizedUid = String(value || '').trim().replace(/[\s:-]/g, '').toUpperCase();
+  return /^(?:[0-9A-F]{2}){2,16}$/.test(normalizedUid) ? normalizedUid : null;
 }
 
 async function authenticatedUser(supabase, req) {
@@ -101,12 +101,12 @@ async function ensurePerson(supabase, role, personId) {
 }
 
 async function assignUid(supabase, userId, value) {
-  const uid = normalizeUid(value);
-  if (!uid) return { error: 'UID tidak valid. UID harus berupa 4–32 digit heksadesimal.', status: 400 };
+  const normalizedUid = normalizeUid(value);
+  if (!normalizedUid) return { error: 'UID tidak valid. UID harus berupa 4–32 digit heksadesimal.', status: 400 };
   const { data: existing, error: lookupError } = await supabase
     .from('users')
     .select('id,nama')
-    .ilike('rfid_uid', uid)
+    .ilike('rfid_uid', normalizedUid)
     .maybeSingle();
   if (lookupError) return { error: lookupError.message, status: 500 };
   if (existing && String(existing.id) !== String(userId)) {
@@ -114,7 +114,7 @@ async function assignUid(supabase, userId, value) {
   }
   const { data, error } = await supabase
     .from('users')
-    .update({ rfid_uid: uid, active: true })
+    .update({ rfid_uid: normalizedUid, active: true })
     .eq('id', userId)
     .select('id,nama,rfid_uid')
     .single();

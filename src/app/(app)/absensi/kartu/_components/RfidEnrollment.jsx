@@ -25,7 +25,7 @@ export default function RfidEnrollment({ onClose, onDone }) {
   const [people, setPeople] = useState([]);
   const [loading, setLoading] = useState(true);
   const [target, setTarget] = useState('');
-  const [uid, setUid] = useState('');
+  const [manualUid, setManualUid] = useState('');
   const [capturedUid, setCapturedUid] = useState('');
   const [session, setSession] = useState(null);
   const [status, setStatus] = useState('');
@@ -47,19 +47,19 @@ export default function RfidEnrollment({ onClose, onDone }) {
       return;
     }
     const candidates = [
-      ...(students.data || []).map(p => ({
-        key: `siswa:${p.id}`,
+      ...(students.data || []).map(student => ({
+        key: `siswa:${student.id}`,
         role: 'siswa',
-        id: p.id,
-        name: p.nama_lengkap || 'Tanpa nama',
-        detail: p.no_registrasi ? `No. registrasi ${p.no_registrasi}` : '',
+        id: student.id,
+        name: student.nama_lengkap || 'Tanpa nama',
+        detail: student.no_registrasi ? `No. registrasi ${student.no_registrasi}` : '',
       })),
-      ...(staff.data || []).map(p => ({
-        key: `${p.role}:${p.id}`,
-        role: p.role,
-        id: p.id,
-        name: p.nama || 'Tanpa nama',
-        detail: p.rfid_uid ? `UID ${p.rfid_uid}` : '',
+      ...(staff.data || []).map(staffMember => ({
+        key: `${staffMember.role}:${staffMember.id}`,
+        role: staffMember.role,
+        id: staffMember.id,
+        name: staffMember.nama || 'Tanpa nama',
+        detail: staffMember.rfid_uid ? `UID ${staffMember.rfid_uid}` : '',
       })),
     ];
     setPeople(candidates);
@@ -70,7 +70,7 @@ export default function RfidEnrollment({ onClose, onDone }) {
     loadPeople();
   }, [loadPeople]);
 
-  const selected = useMemo(() => people.find(p => p.key === target), [people, target]);
+  const selected = useMemo(() => people.find(person => person.key === target), [people, target]);
 
   const completeScannedUid = useCallback(async sessionId => {
     if (completing.current) return;
@@ -134,10 +134,10 @@ export default function RfidEnrollment({ onClose, onDone }) {
         action: 'assign',
         role: selected.role,
         person_id: selected.id,
-        rfid_uid: uid,
+        rfid_uid: manualUid,
       });
       showToast(`Kartu RFID terhubung ke ${selected.name}`);
-      setUid('');
+      setManualUid('');
       setStatus('Kartu berhasil terdaftar.');
       await onDone();
     } catch (assignError) {
@@ -192,10 +192,10 @@ export default function RfidEnrollment({ onClose, onDone }) {
           <p className="muted">Pilih data Pelajar, Pengajar, atau Karyawan yang akan dihubungkan dengan kartu.</p>
           <label>
             Data orang
-            <select value={target} onChange={e => setTarget(e.target.value)} disabled={loading || busy || !!session}>
-              {people.map(p => (
-                <option key={p.key} value={p.key}>
-                  {p.role === 'siswa' ? 'Pelajar' : p.role === 'pengajar' ? 'Pengajar' : 'Karyawan'} · {p.name}{p.detail ? ` · ${p.detail}` : ''}
+            <select value={target} onChange={event => setTarget(event.target.value)} disabled={loading || busy || !!session}>
+              {people.map(person => (
+                <option key={person.key} value={person.key}>
+                  {person.role === 'siswa' ? 'Pelajar' : person.role === 'pengajar' ? 'Pengajar' : 'Karyawan'} · {person.name}{person.detail ? ` · ${person.detail}` : ''}
                 </option>
               ))}
             </select>
@@ -216,9 +216,9 @@ export default function RfidEnrollment({ onClose, onDone }) {
             <p className="muted">Ketik UID kartu (angka 0–9 dan huruf A–F), lalu simpan.</p>
             <label>
               UID kartu
-              <input value={uid} onChange={e => setUid(e.target.value)} placeholder="Contoh: 04A1B2C3D4" disabled={!selected || busy || !!session} />
+              <input value={manualUid} onChange={event => setManualUid(event.target.value)} placeholder="Contoh: 04A1B2C3D4" disabled={!selected || busy || !!session} />
             </label>
-            <button type="submit" className="btn ghost" disabled={!selected || !uid.trim() || busy || !!session}>
+            <button type="submit" className="btn ghost" disabled={!selected || !manualUid.trim() || busy || !!session}>
               {busy ? 'Menyimpan…' : 'Simpan UID'}
             </button>
           </form>

@@ -131,17 +131,17 @@ function CurrencyAmountInput({ value, onChange, ...rest }) {
       autoComplete="off"
       placeholder="Rp 0"
       value={value}
-      onChange={e => {
-        const el = e.target;
-        const before = el.value.slice(0, el.selectionStart).replace(/\D/g, '').length;
-        const next = formatNumericAmount(el.value.replace(/\D/g, '').slice(0, 12));
-        let digitsBeforeCaret = 0;
+      onChange={event => {
+        const inputElement = event.target;
+        const digitsBeforeCaret = inputElement.value.slice(0, inputElement.selectionStart).replace(/\D/g, '').length;
+        const formattedAmount = formatNumericAmount(inputElement.value.replace(/\D/g, '').slice(0, 12));
         let nextCaretPosition = 0;
-        for (; nextCaretPosition < next.length && digitsBeforeCaret < before; nextCaretPosition++) {
-          if (/\d/.test(next[nextCaretPosition])) digitsBeforeCaret++;
+        let digitsCountedBeforeCaret = 0;
+        for (; nextCaretPosition < formattedAmount.length && digitsCountedBeforeCaret < digitsBeforeCaret; nextCaretPosition++) {
+          if (/\d/.test(formattedAmount[nextCaretPosition])) digitsCountedBeforeCaret++;
         }
         caretPositionRef.current = nextCaretPosition;
-        onChange(next);
+        onChange(formattedAmount);
       }}
     />
   );
@@ -198,8 +198,8 @@ export default function StudentForm({ student, schools, classNameSuggestions, on
   };
 
   const updateFormField = (name, value) => setFormValues(previousFormValues => ({ ...previousFormValues, [name]: value }));
-  const createFieldChangeHandler = name => e => updateFormField(name, e.target.value);
-  const createPhoneChangeHandler = name => e => updateFormField(name, formatPhoneNumber(e.target.value));
+  const createFieldChangeHandler = fieldName => event => updateFormField(fieldName, event.target.value);
+  const createPhoneChangeHandler = fieldName => event => updateFormField(fieldName, formatPhoneNumber(event.target.value));
 
   const gradeLevel = formValues.tingkat_kelas;
   const availableAdmissionTests = getAdmissionTestsForGradeLevel(gradeLevel);
@@ -301,9 +301,9 @@ export default function StudentForm({ student, schools, classNameSuggestions, on
       <form
         className="df"
         onSubmit={submit}
-        onInvalid={e => {
+        onInvalid={event => {
           // Show the tab containing the invalid field before the browser moves focus to it.
-          const invalidFieldTab = e.target.closest('[data-tab]')?.dataset.tab;
+          const invalidFieldTab = event.target.closest('[data-tab]')?.dataset.tab;
           if (invalidFieldTab) flushSync(() => setTab(invalidFieldTab));
         }}
       >
@@ -329,7 +329,7 @@ export default function StudentForm({ student, schools, classNameSuggestions, on
               {renderTextField('berat_badan', 'Berat (kg)', { type: 'number', min: 1, step: 0.1 })}
               <label>
                 Asal sekolah
-                <Autocomplete name="asal_sekolah" value={formValues.asal_sekolah} onChange={x => updateFormField('asal_sekolah', x)} getList={() => schools} />
+                <Autocomplete name="asal_sekolah" value={formValues.asal_sekolah} onChange={schoolName => updateFormField('asal_sekolah', schoolName)} getList={() => schools} />
               </label>
               {renderTextField('nomor_ponsel', 'Nomor ponsel', { type: 'tel', ph: '0812-3456-7890' })}
               <label>
@@ -339,9 +339,9 @@ export default function StudentForm({ student, schools, classNameSuggestions, on
                   value={formValues.instagram}
                   placeholder="@username"
                   onChange={createFieldChangeHandler('instagram')}
-                  onBlur={e => {
+                  onBlur={event => {
                     try {
-                      updateFormField('instagram', normalizeInstagramHandle(e.target.value));
+                      updateFormField('instagram', normalizeInstagramHandle(event.target.value));
                     } catch (err) {
                       showToast(err.message, 'err');
                     }
@@ -365,7 +365,7 @@ export default function StudentForm({ student, schools, classNameSuggestions, on
             <div className="fg">
               {renderTextField('no_registrasi', 'No. Registrasi')}
               {renderTextField('tanggal_pendaftaran', 'Tanggal pendaftaran', { type: 'datetime-local' })}
-              {renderSelectField('tingkat_kelas', 'Tingkat Kelas', GRADE_LEVELS, e => handleGradeLevelChange(e.target.value))}
+              {renderSelectField('tingkat_kelas', 'Tingkat Kelas', GRADE_LEVELS, event => handleGradeLevelChange(event.target.value))}
               <label>
                 Program
                 <select name="pilihan_program_bimbel" value={formValues.pilihan_program_bimbel} onChange={createFieldChangeHandler('pilihan_program_bimbel')}>
@@ -435,11 +435,11 @@ export default function StudentForm({ student, schools, classNameSuggestions, on
 
               <div className="full sect">
                 <h4>Rincian biaya</h4>
-                {STUDENT_FEE_CATEGORIES.map(([k, l]) => (
-                  <div className="fee" key={k}>
-                    <span>{l}</span>
-                    <CurrencyAmountInput name={'biaya_' + k} value={formValues['biaya_' + k]} onChange={x => updateFormField('biaya_' + k, x)} />
-                    <input name={'ket_biaya_' + k} placeholder="Keterangan" value={formValues['ket_biaya_' + k]} onChange={createFieldChangeHandler('ket_biaya_' + k)} />
+                {STUDENT_FEE_CATEGORIES.map(([feeCategory, feeLabel]) => (
+                  <div className="fee" key={feeCategory}>
+                    <span>{feeLabel}</span>
+                    <CurrencyAmountInput name={'biaya_' + feeCategory} value={formValues['biaya_' + feeCategory]} onChange={feeAmount => updateFormField('biaya_' + feeCategory, feeAmount)} />
+                    <input name={'ket_biaya_' + feeCategory} placeholder="Keterangan" value={formValues['ket_biaya_' + feeCategory]} onChange={createFieldChangeHandler('ket_biaya_' + feeCategory)} />
                   </div>
                 ))}
                 <div className="fee total">
@@ -458,7 +458,7 @@ export default function StudentForm({ student, schools, classNameSuggestions, on
                 <Autocomplete name="nama_kelas" value={formValues.nama_kelas} onChange={className => updateFormField('nama_kelas', className)} getList={() => classNameSuggestions} />
               </label>
               <label className="chk full">
-                <input name="sudah_fasilitas" type="checkbox" checked={formValues.sudah_fasilitas} onChange={e => updateFormField('sudah_fasilitas', e.target.checked)} />
+                <input name="sudah_fasilitas" type="checkbox" checked={formValues.sudah_fasilitas} onChange={event => updateFormField('sudah_fasilitas', event.target.checked)} />
                 Sudah Mendapatkan Fasilitas
               </label>
             </div>

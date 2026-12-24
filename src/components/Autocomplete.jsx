@@ -5,37 +5,37 @@ import { Fragment, useEffect, useId, useRef, useState } from 'react';
    getList() returns an array of strings. Typing "SMA " matches names with a word beginning
    with "sma". Multiple terms must match words in order; ties follow the provided list order. */
 
-const words = t => t.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const splitIntoWords = text => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
-function rank(name, tokens) {
+function rankSuggestion(name, tokens) {
   // Lower scores rank first; null indicates no match.
-  const w = words(name);
-  const hit = new Map();
+  const nameWords = splitIntoWords(name);
+  const matchedWordLengths = new Map();
   let score = 0;
-  let from = 0;
-  for (const t of tokens) {
-    const i = w.findIndex((x, j) => j >= from && x.startsWith(t));
-    if (i < 0) return null;
-    hit.set(i, t.length);
-    score += i;
-    from = i + 1;
+  let startingWordIndex = 0;
+  for (const token of tokens) {
+    const wordIndex = nameWords.findIndex((word, currentIndex) => currentIndex >= startingWordIndex && word.startsWith(token));
+    if (wordIndex < 0) return null;
+    matchedWordLengths.set(wordIndex, token.length);
+    score += wordIndex;
+    startingWordIndex = wordIndex + 1;
   }
-  return { score, hit };
+  return { score, matchedWordLengths };
 }
 
-function Marked({ name, hit }) {
-  let wi = -1;
-  return name.split(/([A-Za-z0-9]+)/).map((p, k) => {
-    if (k % 2 === 0) return p;
-    wi++;
-    const n = hit.get(wi);
-    return n ? (
-      <Fragment key={k}>
-        <mark>{p.slice(0, n)}</mark>
-        {p.slice(n)}
+function Marked({ name, matchedWordLengths }) {
+  let wordIndex = -1;
+  return name.split(/([A-Za-z0-9]+)/).map((segment, segmentIndex) => {
+    if (segmentIndex % 2 === 0) return segment;
+    wordIndex++;
+    const matchedLength = matchedWordLengths.get(wordIndex);
+    return matchedLength ? (
+      <Fragment key={segmentIndex}>
+        <mark>{segment.slice(0, matchedLength)}</mark>
+        {segment.slice(matchedLength)}
       </Fragment>
     ) : (
-      p
+      segment
     );
   });
 }
@@ -45,66 +45,66 @@ export default function Autocomplete({ value, onChange, getList, max = 50, ...in
   const boxRef = useRef(null);
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
-  const [cur, setCur] = useState(-1);
+  const [activeIndex, setActiveIndex] = useState(-1);
 
   const close = () => {
     setOpen(false);
-    setCur(-1);
+    setActiveIndex(-1);
   };
 
-  function search(v) {
-    const text = v.trim();
-    const tokens = words(text);
+  function search(searchValue) {
+    const text = searchValue.trim();
+    const tokens = splitIntoWords(text);
     if (!tokens.length) return [];
     const found = getList()
-      .map((n, i) => [n, rank(n, tokens), i])
-      .filter(x => x[1])
-      .sort((firstMatch, secondMatch) => firstMatch[1].score - secondMatch[1].score || firstMatch[2] - secondMatch[2])
+      .map((name, originalIndex) => [name, rankSuggestion(name, tokens), originalIndex])
+      .filter(suggestion => suggestion[1])
+      .sort((firstSuggestion, secondSuggestion) => firstSuggestion[1].score - secondSuggestion[1].score || firstSuggestion[2] - secondSuggestion[2])
       .slice(0, max);
     if (!found.length || (found.length === 1 && found[0][0].toLowerCase() === text.toLowerCase())) return [];
     return found;
   }
 
-  function refresh(v) {
-    const found = search(v);
+  function refresh(searchValue) {
+    const found = search(searchValue);
     if (!found.length) return close();
     setItems(found);
     setOpen(true);
-    setCur(-1);
+    setActiveIndex(-1);
     if (boxRef.current) boxRef.current.scrollTop = 0;
   }
 
-  function pick(i) {
-    if (!items[i]) return;
-    onChange(items[i][0]);
+  function pick(suggestionIndex) {
+    if (!items[suggestionIndex]) return;
+    onChange(items[suggestionIndex][0]);
     close();
   }
 
   useEffect(() => {
-    if (cur >= 0) boxRef.current?.children[cur]?.scrollIntoView({ block: 'nearest' });
-  }, [cur]);
+    if (activeIndex >= 0) boxRef.current?.children[activeIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex]);
 
-  function onKeyDown(e) {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      const down = e.key === 'ArrowDown';
+  function onKeyDown(keyboardEvent) {
+    if (keyboardEvent.key === 'ArrowDown' || keyboardEvent.key === 'ArrowUp') {
+      const isMovingDown = keyboardEvent.key === 'ArrowDown';
       if (!open) {
-        const found = search(value);
-        if (!found.length) return;
-        e.preventDefault();
-        setItems(found);
+        const suggestions = search(value);
+        if (!suggestions.length) return;
+        keyboardEvent.preventDefault();
+        setItems(suggestions);
         setOpen(true);
-        setCur(down ? 0 : found.length - 1);
+        setActiveIndex(isMovingDown ? 0 : suggestions.length - 1);
         return;
       }
       if (!items.length) return;
-      e.preventDefault();
-      setCur(down ? (cur + 1) % items.length : cur < 0 ? items.length - 1 : (cur - 1 + items.length) % items.length);
-    } else if (e.key === 'Enter' && open && cur >= 0) {
-      e.preventDefault();
-      pick(cur);
-    } else if (e.key === 'Escape' && open) {
-      e.preventDefault();
-      e.stopPropagation(); // Close only the suggestion list, not the surrounding drawer.
+      keyboardEvent.preventDefault();
+      setActiveIndex(isMovingDown ? (activeIndex + 1) % items.length : activeIndex < 0 ? items.length - 1 : (activeIndex - 1 + items.length) % items.length);
+    } else if (keyboardEvent.key === 'Enter' && open && activeIndex >= 0) {
+      keyboardEvent.preventDefault();
+      pick(activeIndex);
+    } else if (keyboardEvent.key === 'Escape' && open) {
+      keyboardEvent.preventDefault();
+      keyboardEvent.stopPropagation(); // Close only the suggestion list, not the surrounding drawer.
       close();
     }
   }
@@ -119,19 +119,19 @@ export default function Autocomplete({ value, onChange, getList, max = 50, ...in
         aria-autocomplete="list"
         aria-controls={id}
         aria-expanded={open}
-        onChange={e => {
-          onChange(e.target.value);
-          refresh(e.target.value);
+        onChange={event => {
+          onChange(event.target.value);
+          refresh(event.target.value);
         }}
         onFocus={() => refresh(value)}
         onBlur={() => setTimeout(close, 120)}
         onKeyDown={onKeyDown}
       />
       {open && (
-        <div className="ac" id={id} ref={boxRef} role="listbox" onMouseDown={e => e.preventDefault()}>
-          {items.map(([n, r], i) => (
-            <div key={n} role="option" aria-selected={i === cur} onClick={() => pick(i)}>
-              <Marked name={n} hit={r.hit} />
+        <div className="ac" id={id} ref={boxRef} role="listbox" onMouseDown={event => event.preventDefault()}>
+          {items.map(([name, match], suggestionIndex) => (
+            <div key={name} role="option" aria-selected={suggestionIndex === activeIndex} onClick={() => pick(suggestionIndex)}>
+              <Marked name={name} matchedWordLengths={match.matchedWordLengths} />
             </div>
           ))}
         </div>
