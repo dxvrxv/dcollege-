@@ -1,31 +1,32 @@
-export const rupiah = n => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+export const formatIndonesianCurrency = amount => 'Rp ' + (Number(amount) || 0).toLocaleString('id-ID');
 
-export const fmtDate = (raw, time) => {
-  const d = new Date(raw);
-  return raw && !isNaN(d)
-    ? d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', ...(time && { hour: '2-digit', minute: '2-digit' }) })
+export const formatDate = (rawDate, includeTime) => {
+  const date = new Date(rawDate);
+  return rawDate && !isNaN(date)
+    ? date.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', ...(includeTime && { hour: '2-digit', minute: '2-digit' }) })
     : '-';
 };
 
-/* nomor ponsel tersimpan sebagai angka kehilangan 0 di depan → tambahkan lagi */
-export const tel = v => {
-  const s = String(v ?? '').replace(/\D/g, '');
-  return s && (s.startsWith('0') ? s : '0' + s);
+/* Phone numbers stored as numbers lose their leading zero, so restore it for display. */
+export const ensurePhoneNumberLeadingZero = phoneNumber => {
+  const digitsOnly = String(phoneNumber ?? '').replace(/\D/g, '');
+  return digitsOnly && (digitsOnly.startsWith('0') ? digitsOnly : `0${digitsOnly}`);
 };
 
-export const kelasOf = s =>
-  s.tingkat_kelas_label || (s.tingkat_kelas ? `${s.tingkat_kelas} ${s.tingkat_kelas <= 6 ? 'SD' : s.tingkat_kelas <= 9 ? 'SMP' : 'SMA'}` : '');
+export const getStudentGradeLevel = student =>
+  student.tingkat_kelas_label ||
+  (student.tingkat_kelas ? `${student.tingkat_kelas} ${student.tingkat_kelas <= 6 ? 'SD' : student.tingkat_kelas <= 9 ? 'SMP' : 'SMA'}` : '');
 
-export const digits = v => {
-  const d = String(v ?? '').replace(/\D/g, '');
-  return d.startsWith('62') ? '0' + d.slice(2) : d;
+export const getPhoneNumberDigits = phoneNumber => {
+  const digitsOnly = String(phoneNumber ?? '').replace(/\D/g, '');
+  return digitsOnly.startsWith('62') ? `0${digitsOnly.slice(2)}` : digitsOnly;
 };
-export const fmtPhone = v => digits(v).slice(0, 13).replace(/(\d{4})(?=\d)/g, '$1-');
+export const formatPhoneNumber = phoneNumber => getPhoneNumberDigits(phoneNumber).slice(0, 13).replace(/(\d{4})(?=\d)/g, '$1-');
 
-export const num = v => +String(v ?? '').replace(/\D/g, '') || 0;
-export const fmtNum = n => (n ? Number(n).toLocaleString('id-ID') : '');
+export const parseNumericAmount = value => +String(value ?? '').replace(/\D/g, '') || 0;
+export const formatNumericAmount = amount => (amount ? Number(amount).toLocaleString('id-ID') : '');
 
-/* "sman 1  jambi" dan "SMAN 1 JAMBI" dianggap nilai yang sama */
-export const norm = v => String(v ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+/* Treat differently cased or spaced school names as equivalent. */
+export const normalizeSearchText = value => String(value ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
 
-export const collator = new Intl.Collator('id', { numeric: true });
+export const indonesianCollator = new Intl.Collator('id', { numeric: true });

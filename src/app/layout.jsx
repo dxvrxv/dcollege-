@@ -7,9 +7,9 @@ import { APP_CONFIG } from '@/lib/shared/app-config';
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
 
 export const metadata = {
-  title: { default: APP_CONFIG.name, template: `%s | ${APP_CONFIG.name}` },
-  description: APP_CONFIG.description,
-  robots: { index: false, follow: false }, // aplikasi admin internal
+  title: { default: APP_CONFIG.applicationName, template: `%s | ${APP_CONFIG.applicationName}` },
+  description: APP_CONFIG.applicationDescription,
+  robots: { index: false, follow: false }, // Internal administration app.
 };
 
 export const viewport = {

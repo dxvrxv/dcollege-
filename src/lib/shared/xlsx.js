@@ -1,4 +1,4 @@
-import { toast } from './feedback';
+import { showToast } from './feedback';
 
 let cached = null;
 
@@ -9,7 +9,7 @@ export async function loadXLSX() {
     cached = mod.default ?? mod;
     return cached;
   } catch {
-    toast('Pustaka Excel gagal dimuat. Periksa koneksi internet.', 'err');
+    showToast('Pustaka Excel gagal dimuat. Periksa koneksi internet.', 'err');
     return null;
   }
 }

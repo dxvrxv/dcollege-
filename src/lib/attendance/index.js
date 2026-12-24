@@ -1,64 +1,67 @@
-/* Helper halaman Absensi. Zona waktu mengikuti server (TZ_OFFSET_MINUTES di API tap):
-   WIB = 420, WITA = 480, WIT = 540. Ubah lewat NEXT_PUBLIC_TZ_OFFSET_MINUTES bila perlu. */
+/* Attendance helpers use the server timezone offset (TZ_OFFSET_MINUTES in the tap API):
+   WIB = 420, WITA = 480, WIT = 540. Configure NEXT_PUBLIC_TZ_OFFSET_MINUTES as needed. */
 import { loadXLSX } from '../shared/xlsx';
-import { toast } from '../shared/feedback';
+import { showToast } from '../shared/feedback';
 
-export const TZ_OFFSET = Number(process.env.NEXT_PUBLIC_TZ_OFFSET_MINUTES ?? 420);
+export const TIME_ZONE_OFFSET_MINUTES = Number(process.env.NEXT_PUBLIC_TZ_OFFSET_MINUTES ?? 420);
 
-export const ROLE_LABEL = { siswa: 'Pelajar', pengajar: 'Pengajar', karyawan: 'Karyawan' };
-export const IN_LABEL = { ontime: 'Tepat waktu', late: 'Terlambat' };
-export const OUT_LABEL = { ontime: 'Tepat waktu', late: 'Lewat batas' };
+export const ROLE_LABELS = { siswa: 'Pelajar', pengajar: 'Pengajar', karyawan: 'Karyawan' };
+export const CHECK_IN_STATUS_LABELS = { ontime: 'Tepat waktu', late: 'Terlambat' };
+export const CHECK_OUT_STATUS_LABELS = { ontime: 'Tepat waktu', late: 'Lewat batas' };
 
-const p2 = n => String(n).padStart(2, '0');
-const shifted = v => new Date(new Date(v).getTime() + TZ_OFFSET * 60_000);
+const padTwoDigits = value => String(value).padStart(2, '0');
+const shiftDateToLocalTime = dateValue => new Date(new Date(dateValue).getTime() + TIME_ZONE_OFFSET_MINUTES * 60_000);
 
-/* YYYY-MM-DD menurut waktu lokal (bukan UTC) */
-export const todayStr = () => shifted(Date.now()).toISOString().slice(0, 10);
+/* Return YYYY-MM-DD in local time rather than UTC. */
+export const getTodayDateString = () => shiftDateToLocalTime(Date.now()).toISOString().slice(0, 10);
 
-export function addDays(dateStr, n) {
-  const d = new Date(dateStr + 'T00:00:00Z');
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
+export function addDaysToDate(dateString, dayOffset) {
+  const adjustedDate = new Date(dateString + 'T00:00:00Z');
+  adjustedDate.setUTCDate(adjustedDate.getUTCDate() + dayOffset);
+  return adjustedDate.toISOString().slice(0, 10);
 }
 
-export const fmtDay = dateStr =>
-  new Date(dateStr + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+export const formatAttendanceDate = dateString =>
+  new Date(dateString + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-/* ISO → "07:05" (waktu lokal); kosong bila tidak ada */
-export function hhmm(iso) {
-  if (!iso) return '';
-  const d = shifted(iso);
-  return isNaN(d) ? '' : `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
+/* Format an ISO timestamp as local HH:mm, or return an empty string when missing. */
+export function formatAttendanceTime(isoTimestamp) {
+  if (!isoTimestamp) return '';
+  const localDate = shiftDateToLocalTime(isoTimestamp);
+  return isNaN(localDate) ? '' : `${padTwoDigits(localDate.getUTCHours())}:${padTwoDigits(localDate.getUTCMinutes())}`;
 }
 
-export function durasi(a, b) {
-  if (!a || !b) return '';
-  const m = Math.round((new Date(b) - new Date(a)) / 60_000);
-  if (!(m >= 0)) return '';
-  return m >= 60 ? `${Math.floor(m / 60)}j ${m % 60}m` : `${m}m`;
+export function formatAttendanceDuration(checkInTimestamp, checkOutTimestamp) {
+  if (!checkInTimestamp || !checkOutTimestamp) return '';
+  const durationMinutes = Math.round((new Date(checkOutTimestamp) - new Date(checkInTimestamp)) / 60_000);
+  if (!(durationMinutes >= 0)) return '';
+  return durationMinutes >= 60
+    ? `${Math.floor(durationMinutes / 60)}j ${durationMinutes % 60}m`
+    : `${durationMinutes}m`;
 }
 
-export const shiftRange = s => (s ? `${String(s.start_time).slice(0, 5)}–${String(s.end_time).slice(0, 5)}` : '');
+export const formatShiftTimeRange = shift =>
+  shift ? `${String(shift.start_time).slice(0, 5)}–${String(shift.end_time).slice(0, 5)}` : '';
 
-export async function exportAbsensi(rows, date) {
-  if (!rows.length) return toast('Tidak ada data untuk diunduh', 'err');
+export async function exportAttendanceXlsx(attendanceRows, attendanceDate) {
+  if (!attendanceRows.length) return showToast('Tidak ada data untuk diunduh', 'err');
   const XLSX = await loadXLSX();
   if (!XLSX) return;
-  const data = rows.map(r => ({
-    Tanggal: date,
-    Nama: r.users?.nama ?? '',
-    Peran: ROLE_LABEL[r.users?.role] ?? r.users?.role ?? '',
-    Shift: r.shifts?.nama_shift ?? '',
-    'Jam masuk': hhmm(r.checkin_at),
-    'Status masuk': IN_LABEL[r.checkin_status] ?? '',
-    'Jam pulang': hhmm(r.checkout_at),
-    'Status pulang': OUT_LABEL[r.checkout_status] ?? '',
-    Durasi: durasi(r.checkin_at, r.checkout_at),
+  const exportRows = attendanceRows.map(attendanceRow => ({
+    Tanggal: attendanceDate,
+    Nama: attendanceRow.users?.nama ?? '',
+    Peran: ROLE_LABELS[attendanceRow.users?.role] ?? attendanceRow.users?.role ?? '',
+    Shift: attendanceRow.shifts?.nama_shift ?? '',
+    'Jam masuk': formatAttendanceTime(attendanceRow.checkin_at),
+    'Status masuk': CHECK_IN_STATUS_LABELS[attendanceRow.checkin_status] ?? '',
+    'Jam pulang': formatAttendanceTime(attendanceRow.checkout_at),
+    'Status pulang': CHECK_OUT_STATUS_LABELS[attendanceRow.checkout_status] ?? '',
+    Durasi: formatAttendanceDuration(attendanceRow.checkin_at, attendanceRow.checkout_at),
   }));
-  const sheet = XLSX.utils.json_to_sheet(data);
-  sheet['!cols'] = Object.keys(data[0]).map(() => ({ wch: 16 }));
-  const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, sheet, 'Absensi');
-  XLSX.writeFile(book, `absensi-${date}.xlsx`);
-  toast(`${data.length} data diunduh`);
+  const worksheet = XLSX.utils.json_to_sheet(exportRows);
+  worksheet['!cols'] = Object.keys(exportRows[0]).map(() => ({ wch: 16 }));
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Absensi');
+  XLSX.writeFile(workbook, `absensi-${attendanceDate}.xlsx`);
+  showToast(`${exportRows.length} data diunduh`);
 }

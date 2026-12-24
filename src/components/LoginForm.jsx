@@ -1,13 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { db } from '@/lib/shared/supabase';
+import { supabaseClient } from '@/lib/shared/supabase';
 import { APP_CONFIG } from '@/lib/shared/app-config';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 
-// hanya izinkan tujuan berupa halaman lokal (cegah open redirect)
+// Accept only local destinations to prevent open redirects.
 const nextUrl = () => {
   const n = new URLSearchParams(window.location.search).get('next') || '';
   return /^\/(?!\/)[\w\-\/]*(\?[\w=&%-]*)?$/.test(n) ? n : '/';
@@ -21,7 +21,7 @@ export default function LoginForm() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    db.auth.getSession().then(({ data }) => {
+    supabaseClient.auth.getSession().then(({ data }) => {
       if (data.session) router.replace(nextUrl());
     });
   }, [router]);
@@ -30,7 +30,7 @@ export default function LoginForm() {
     e.preventDefault();
     setErr('');
     setBusy(true);
-    const { error } = await db.auth.signInWithPassword({ email: email.trim(), password: pw });
+    const { error } = await supabaseClient.auth.signInWithPassword({ email: email.trim(), password: pw });
     if (error) {
       setErr('Email atau kata sandi salah.');
       setBusy(false);
@@ -44,7 +44,7 @@ export default function LoginForm() {
       <Card as="form" className="lg-card" onSubmit={submit} noValidate>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 600 }}>Masuk</h1>
-          <p className="muted">{APP_CONFIG.name} · Admin</p>
+          <p className="muted">{APP_CONFIG.applicationName} · Admin</p>
         </div>
         <label>
           Email

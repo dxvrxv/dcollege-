@@ -1,7 +1,7 @@
 export const APP_CONFIG = {
-  name: 'Deni’s College',
-  shortName: 'Deni’s College',
-  description: 'Aplikasi admin Deni’s College',
+  applicationName: 'Deni’s College',
+  applicationShortName: 'Deni’s College',
+  applicationDescription: 'Deni’s College administration',
   defaultTheme: 'light',
   themeColor: {
     light: '#ffffff',

@@ -2,10 +2,10 @@
 import { useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import Dialog from '@/components/ui/Dialog';
-import { db } from '@/lib/shared/supabase';
+import { supabaseClient } from '@/lib/shared/supabase';
 import { downloadPeopleTemplate, makePeoplePlan, parsePeopleSheet } from '@/lib/people/excel';
 import { loadXLSX } from '@/lib/shared/xlsx';
-import { toast } from '@/lib/shared/feedback';
+import { showToast } from '@/lib/shared/feedback';
 
 export default function PeopleImportDialog({ role, title, people, onClose, onDone }) {
   const fileRef = useRef(null);
@@ -23,20 +23,20 @@ export default function PeopleImportDialog({ role, title, people, onClose, onDon
     try {
       const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', codepage: 65001 });
       const result = parsePeopleSheet(XLSX, workbook, role);
-      if (!result) return toast('Judul kolom tidak dikenali. Gunakan template untuk melihat format yang benar.', 'err');
-      if (result.noName) return toast('Kolom “Nama lengkap” tidak ditemukan di file.', 'err');
-      if (!result.items.length) return toast('Tidak ada baris data di file.', 'err');
+      if (!result) return showToast('Judul kolom tidak dikenali. Gunakan template untuk melihat format yang benar.', 'err');
+      if (result.noName) return showToast('Kolom “Nama lengkap” tidak ditemukan di file.', 'err');
+      if (!result.items.length) return showToast('Tidak ada baris data di file.', 'err');
       setParsed(result);
       setFileName(file.name);
     } catch (error) {
-      toast(`File tidak bisa dibaca: ${error.message}`, 'err');
+      showToast(`File tidak bisa dibaca: ${error.message}`, 'err');
     }
   }
 
   async function importRows() {
     if (!parsed) return;
     const plan = makePeoplePlan(parsed, people);
-    if (!plan.items.length) return toast('Tidak ada baris valid untuk diimpor.', 'err');
+    if (!plan.items.length) return showToast('Tidak ada baris valid untuk diimpor.', 'err');
     setBusy(true);
     setProgress(0);
     let completed = 0;
@@ -49,25 +49,25 @@ export default function PeopleImportDialog({ role, title, people, onClose, onDon
           role,
           active: record.active ?? true,
         }));
-        const { error } = await db.from('users').insert(batch);
+        const { error } = await supabaseClient.from('users').insert(batch);
         if (error) throw error;
         completed += batch.length;
         setProgress(completed);
       }
       for (let start = 0; start < updates.length; start += 10) {
         const batch = updates.slice(start, start + 10);
-        const results = await Promise.all(batch.map(({ record, existing }) => db.from('users').update(record).eq('id', existing.id)));
+        const results = await Promise.all(batch.map(({ record, existing }) => supabaseClient.from('users').update(record).eq('id', existing.id)));
         const failed = results.find(result => result.error);
         completed += results.filter(result => !result.error).length;
         setProgress(completed);
         if (failed?.error) throw failed.error;
       }
       await onDone();
-      toast(`Impor selesai: ${inserts.length} ${title.toLowerCase()} baru, ${updates.length} diperbarui`);
+      showToast(`Impor selesai: ${inserts.length} ${title.toLowerCase()} baru, ${updates.length} diperbarui`);
       onClose();
     } catch (error) {
       if (completed) await onDone();
-      toast(`${completed} baris sudah diproses sebelum error. ${error.message}`, 'err');
+      showToast(`${completed} baris sudah diproses sebelum error. ${error.message}`, 'err');
     } finally {
       setBusy(false);
     }

@@ -1,26 +1,26 @@
-/* Saran nama sekolah untuk kolom "Asal sekolah" (Kota Jambi & sekitarnya).
+/* School name suggestions for the "Asal sekolah" field in Jambi City and nearby areas.
 
-   CARA MENAMBAH: cukup tulis nama baru di salah satu array di bawah (huruf besar,
-   mengikuti pola "SMAN 1 JAMBI"). Urutan tidak penting, duplikat otomatis diabaikan.
+   To add a name, add an uppercase entry to one of the arrays below, following the
+   "SMAN 1 JAMBI" style. Order does not matter; duplicates are removed automatically.
 
-   Sumber data lengkap: https://referensi.data.kemdikbud.go.id  (Prov. Jambi → Kota Jambi
-   → pilih kecamatan → unduh/salin kolom "Nama Satuan Pendidikan").
+   Source: https://referensi.data.kemdikbud.go.id (Jambi Province → Jambi City →
+   select a district → download/copy the "Nama Satuan Pendidikan" column).
 
-   Catatan: selain daftar ini, saran juga otomatis diambil dari nama sekolah yang sudah
-   pernah diisi pada data siswa, jadi daftar akan makin lengkap seiring pemakaian. */
+   Suggestions also include school names already entered for students, so the list grows
+   as the application is used. */
 
-const seq = (prefix, from, to, suffix = ' JAMBI') =>
-  Array.from({ length: to - from + 1 }, (_, i) => `${prefix} ${from + i}${suffix}`);
+const createSequentialSchoolNames = (prefix, firstNumber, lastNumber, suffix = ' JAMBI') =>
+  Array.from({ length: lastNumber - firstNumber + 1 }, (_, index) => `${prefix} ${firstNumber + index}${suffix}`);
 
-export const SEKOLAH_JAMBI = [
-  /* ---- SMA / MA / SMK Negeri ---- */
-  ...seq('SMAN', 1, 12),
+export const JAMBI_SCHOOL_NAMES = [
+  /* ---- Public senior high schools ---- */
+  ...createSequentialSchoolNames('SMAN', 1, 12),
   'SMA TITIAN TERAS JAMBI',
   'MAN INSAN CENDEKIA JAMBI',
-  ...seq('MAN', 1, 3, ' KOTA JAMBI'),
-  ...seq('SMKN', 1, 6, ' KOTA JAMBI'),
+  ...createSequentialSchoolNames('MAN', 1, 3, ' KOTA JAMBI'),
+  ...createSequentialSchoolNames('SMKN', 1, 6, ' KOTA JAMBI'),
 
-  /* ---- SMA Swasta ---- */
+  /* ---- Private senior high schools ---- */
   'SMA XAVERIUS 1 JAMBI',
   'SMA SURYA IBU JAMBI',
   'SMA EL MUNDO JAMBI',
@@ -31,10 +31,10 @@ export const SEKOLAH_JAMBI = [
   'SMA SINAR BIJAKSANA GUANG MING JAMBI',
   'SMA UNGGUL SAKTI JAMBI',
 
-  /* ---- SMP Negeri ---- */
-  ...seq('SMPN', 1, 25),
+  /* ---- Public junior high schools ---- */
+  ...createSequentialSchoolNames('SMPN', 1, 25),
 
-  /* ---- SMP Swasta ---- */
+  /* ---- Private junior high schools ---- */
   'SMP XAVERIUS 1 JAMBI',
   'SMP SURYA IBU JAMBI',
   'SMP UNGGUL SAKTI JAMBI',
@@ -53,5 +53,5 @@ export const SEKOLAH_JAMBI = [
   'SMP ISLAM LIMA UTAMA JAMBI',
   'SMPIT AL-MUTHMAINNAH JAMBI',
 
-  /* ---- SD (belum ada daftar bawaan; akan terisi dari data siswa) ---- */
+  /* ---- No elementary-school defaults; suggestions come from student records. ---- */
 ];

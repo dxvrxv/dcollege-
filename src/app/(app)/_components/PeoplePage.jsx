@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import Dialog from '@/components/ui/Dialog';
-import { db, fetchAll } from '@/lib/shared/supabase';
-import { ask, toast } from '@/lib/shared/feedback';
+import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
+import { requestConfirmation, showToast } from '@/lib/shared/feedback';
 import { PEOPLE_OPTIONS, TEACHER_SUBJECTS } from '@/lib/people/config';
 import { exportPeopleXlsx } from '@/lib/people/excel';
 import { emptyPeopleFilters, passesPeopleFilters, peopleFilterCount, peopleFilterFields } from '@/lib/people/filters';
@@ -32,8 +32,8 @@ export default function PeoplePage({ role, title }) {
 
   const load = useCallback(async () => {
     setRefreshing(true);
-    const { data, error } = await fetchAll(() =>
-      db
+    const { data, error } = await fetchAllRows(() =>
+      supabaseClient
         .from('users')
         .select(
           role === 'pengajar'
@@ -47,7 +47,7 @@ export default function PeoplePage({ role, title }) {
     setRefreshing(false);
     if (error) {
       setStatus('error');
-      toast('Gagal memuat data: ' + error.message, 'err');
+      showToast('Gagal memuat data: ' + error.message, 'err');
       return;
     }
     setPeople(data || []);
@@ -89,7 +89,7 @@ export default function PeoplePage({ role, title }) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const nama = String(form.get('nama') || '').trim();
-    if (!nama) return toast('Nama wajib diisi', 'err');
+    if (!nama) return showToast('Nama wajib diisi', 'err');
     const mataPelajaran = form.getAll('mata_pelajaran').map(String);
     const payload = {
       nama,
@@ -115,21 +115,21 @@ export default function PeoplePage({ role, title }) {
     };
     setSaving(true);
     const { error } = editing?.id
-      ? await db.from('users').update(payload).eq('id', editing.id)
-      : await db.from('users').insert(payload);
+      ? await supabaseClient.from('users').update(payload).eq('id', editing.id)
+      : await supabaseClient.from('users').insert(payload);
     setSaving(false);
-    if (error) return toast(error.message, 'err');
-    toast(editing?.id ? 'Perubahan disimpan' : `${title} ditambahkan`);
+    if (error) return showToast(error.message, 'err');
+    showToast(editing?.id ? 'Perubahan disimpan' : `${title} ditambahkan`);
     setEditing(null);
     await load();
   }
 
   async function remove(person) {
-    if (!(await ask(`Hapus ${person.nama}? Data akan dinonaktifkan agar riwayat absensinya tetap tersimpan.`))) return;
-    const { error } = await db.from('users').update({ active: false }).eq('id', person.id);
-    if (error) return toast(error.message, 'err');
+    if (!(await requestConfirmation(`Hapus ${person.nama}? Data akan dinonaktifkan agar riwayat absensinya tetap tersimpan.`))) return;
+    const { error } = await supabaseClient.from('users').update({ active: false }).eq('id', person.id);
+    if (error) return showToast(error.message, 'err');
     setViewing(null);
-    toast(`${title} dinonaktifkan`);
+    showToast(`${title} dinonaktifkan`);
     await load();
   }
 
@@ -325,7 +325,7 @@ export default function PeoplePage({ role, title }) {
                   Jenis kelamin
                   <select name="jenis_kelamin" defaultValue={editing.jenis_kelamin || ''} disabled={saving}>
                     <option value="">Pilih jenis kelamin</option>
-                    {PEOPLE_OPTIONS.jk.map(value => <option key={value} value={value}>{value}</option>)}
+                    {PEOPLE_OPTIONS.genderOptions.map(value => <option key={value} value={value}>{value}</option>)}
                   </select>
                 </label>
                 <label>
@@ -344,7 +344,7 @@ export default function PeoplePage({ role, title }) {
                   Pendidikan terakhir
                   <select name="pendidikan_terakhir" defaultValue={editing.pendidikan_terakhir || ''} disabled={saving}>
                     <option value="">Pilih pendidikan</option>
-                    {PEOPLE_OPTIONS.edu.map(value => <option key={value} value={value}>{value}</option>)}
+                    {PEOPLE_OPTIONS.educationOptions.map(value => <option key={value} value={value}>{value}</option>)}
                   </select>
                 </label>
                 <label>

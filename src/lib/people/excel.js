@@ -1,6 +1,6 @@
-import { digits } from '../shared/format';
+import { getPhoneNumberDigits } from '../shared/format';
 import { loadXLSX } from '../shared/xlsx';
-import { toast } from '../shared/feedback';
+import { showToast } from '../shared/feedback';
 import { PEOPLE_CONFIG, PEOPLE_OPTIONS, TEACHER_SUBJECTS } from './config';
 
 const headerKey = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -49,19 +49,19 @@ function parseValue(XLSX, field, raw, warnings) {
     return undefined;
   }
   if (field.key === 'nomor_ponsel') {
-    let phone = digits(typeof raw === 'number' ? String(Math.trunc(raw)) : value);
+    let phone = getPhoneNumberDigits(typeof raw === 'number' ? String(Math.trunc(raw)) : value);
     if (phone && !phone.startsWith('0')) phone = `0${phone}`;
     if (/^08\d{8,11}$/.test(phone)) return phone;
     warnings.push(`Nomor ponsel "${value}" tidak valid — dikosongkan`);
     return undefined;
   }
   if (field.key === 'jenis_kelamin') {
-    const gender = PEOPLE_OPTIONS.jk.find(option => option.toLowerCase() === value.toLowerCase());
+    const gender = PEOPLE_OPTIONS.genderOptions.find(option => option.toLowerCase() === value.toLowerCase());
     if (!gender) warnings.push(`Jenis kelamin "${value}" tidak dikenali — dikosongkan`);
     return gender;
   }
   if (field.key === 'pendidikan_terakhir') {
-    const education = PEOPLE_OPTIONS.edu.find(option => option.toLowerCase() === value.toLowerCase());
+    const education = PEOPLE_OPTIONS.educationOptions.find(option => option.toLowerCase() === value.toLowerCase());
     if (!education) warnings.push(`Pendidikan "${value}" tidak dikenali — dikosongkan`);
     return education;
   }
@@ -69,7 +69,7 @@ function parseValue(XLSX, field, raw, warnings) {
 }
 
 export async function exportPeopleXlsx(rows, role) {
-  if (!rows.length) return toast('Tidak ada data untuk diunduh', 'err');
+  if (!rows.length) return showToast('Tidak ada data untuk diunduh', 'err');
   const config = PEOPLE_CONFIG[role];
   const XLSX = await loadXLSX();
   if (!XLSX) return;
@@ -86,7 +86,7 @@ export async function exportPeopleXlsx(rows, role) {
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, config.sheetName);
   XLSX.writeFile(workbook, `data-${config.fileName}-${new Date().toISOString().slice(0, 10)}.xlsx`);
-  toast(`${data.length} data ${config.title.toLowerCase()} diunduh`);
+  showToast(`${data.length} data ${config.title.toLowerCase()} diunduh`);
 }
 
 export async function downloadPeopleTemplate(role) {
@@ -100,8 +100,8 @@ export async function downloadPeopleTemplate(role) {
     ['Petunjuk impor'],
     [`Isi data di sheet "${config.sheetName}" mulai baris 2. Kolom Nama lengkap wajib diisi.`],
     ['Baris dengan NIK / nomor identitas atau email yang sudah ada akan memperbarui data yang cocok. Kolom kosong tidak menghapus data lama.'],
-    [`Status: Aktif atau Tidak aktif. Jenis kelamin: ${PEOPLE_OPTIONS.jk.join(' / ')}.`],
-    [`Pendidikan terakhir: ${PEOPLE_OPTIONS.edu.join(', ')}.`],
+    [`Status: Aktif atau Tidak aktif. Jenis kelamin: ${PEOPLE_OPTIONS.genderOptions.join(' / ')}.`],
+    [`Pendidikan terakhir: ${PEOPLE_OPTIONS.educationOptions.join(', ')}.`],
     ['Tanggal dapat diisi sebagai YYYY-MM-DD atau tanggal Excel.'],
     ...(role === 'pengajar'
       ? [`Mata pelajaran: ${TEACHER_SUBJECTS.join(', ')}. Pisahkan pilihan dengan koma, titik koma, atau garis vertikal.`]

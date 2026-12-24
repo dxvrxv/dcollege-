@@ -1,77 +1,78 @@
 # Deni’s College Admin
 
-Aplikasi admin (Next.js App Router + Supabase) dengan komponen UI bersama dan konfigurasi terpusat.
+The administration app is built with the Next.js App Router and Supabase. It uses shared UI components and centralized feature configuration.
 
-## Menjalankan di komputer
-1. Di Supabase SQL Editor jalankan `supabase/migration.sql`, lalu `supabase/security.sql`.
-2. Buat akun admin di Authentication → Users, lalu matikan pendaftaran publik.
-3. `cp .env.example .env.local` dan isi URL + anon key proyek Anda.
-4. `npm install` lalu `npm run dev` → buka http://localhost:3000
+## Run locally
 
-> Jalankan `npm install` sekali dan **commit `package-lock.json`** supaya versi dependensi terkunci.
+1. Run `supabase/migration.sql`, then `supabase/security.sql`, in the Supabase SQL Editor.
+2. Create an admin account under Authentication → Users, then disable public sign-ups.
+3. Copy `.env.example` to `.env.local` and add your project URL and anonymous key.
+4. Run `npm install`, then `npm run dev`, and open http://localhost:3000.
 
-## Deploy ke Vercel
-1. Push folder ini ke GitHub.
-2. Vercel → *Add New → Project* → pilih repo (framework Next.js terdeteksi otomatis).
-3. *Settings → Environment Variables*: isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`, lalu Deploy.
-   (Variabel `NEXT_PUBLIC_*` dibaca saat build; ubah nilainya = redeploy.)
+> Install dependencies once and commit `package-lock.json` to keep dependency versions locked.
 
-## Struktur
-```
+## Deploy to Vercel
+
+1. Push this repository to GitHub.
+2. In Vercel, select *Add New → Project* and choose the repository. Next.js is detected automatically.
+3. Under *Settings → Environment Variables*, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then deploy. `NEXT_PUBLIC_*` values are read at build time, so changing them requires a redeploy.
+
+## Project structure
+
+```text
 src/app/
-  layout.jsx            font, tema, toast/konfirmasi
-  login/page.jsx        halaman masuk
-  (app)/layout.jsx      sidebar + auth guard untuk semua halaman di dalam grup ini
-  (app)/page.jsx        dashboard
-  (app)/siswa/          halaman Pelajar + komponen route-local
-  (app)/_components/    halaman dan dialog bersama Pengajar/Karyawan
-  (app)/absensi/page.jsx halaman absensi (data dari tabel attendances)
-  api/attendance/tap/   endpoint untuk ESP32 (RFID)
-src/components/         komponen aplikasi bersama
-src/components/ui/      Dialog, Card, Button, Input
-src/hooks/              hook reusable lintas halaman
+  layout.jsx                 Font, theme, toast, and confirmation host
+  login/page.jsx             Sign-in page
+  (app)/layout.jsx           Sidebar and auth guard for app routes
+  (app)/page.jsx             Dashboard
+  (app)/siswa/               Student page and route-local components
+  (app)/_components/         Shared teacher and employee pages/dialogs
+  (app)/absensi/page.jsx     Attendance pages
+  api/attendance/tap/        ESP32 RFID attendance endpoint
+src/components/              Shared application components
+src/components/ui/           Dialog, Card, Button, and Input primitives
+src/hooks/                   Reusable cross-page hooks
 src/lib/
-  shared/               konfigurasi aplikasi, Supabase, tema, format, notifikasi, XLSX
-  students/             konfigurasi, filter, helper, dan Excel Pelajar
-  people/               konfigurasi peran, filter, dan Excel Pengajar/Karyawan
-  attendance/           helper absensi
-  schools/              sumber nama sekolah
-supabase/               SQL migrasi + keamanan (RLS)
+  shared/                    App config, Supabase, theme, formatting, feedback, and XLSX
+  students/                  Student config, filters, helpers, and Excel workflows
+  people/                    Teacher/employee role config, filters, and Excel workflows
+  attendance/                Attendance helpers
+  schools/                   School name source
+supabase/                     SQL migrations and row-level security
 ```
 
-## Konfigurasi dan komponen UI
-Branding, tema awal, warna browser, dan kunci penyimpanan berada di `src/lib/shared/app-config.js`.
-Komponen bersama bergaya shadcn berada di `src/components/ui/` dan hook lintas halaman
-di `src/hooks/`. Token warna terpusat di awal `src/app/globals.css`; tema terang adalah
-default dan tema gelap tetap tersedia dari tombol tema.
+## Configuration and UI components
 
-Pengaturan impor, ekspor, dan filter Pelajar ada di `src/lib/students/`. Pengaturan kolom
-template Excel dan pilihan peran Pengajar/Karyawan ada di `src/lib/people/config.js`;
-identitas atau email yang sudah ada dipakai untuk mencocokkan data impor.
+Branding, the default theme, browser color, and storage keys are configured in `src/lib/shared/app-config.js`. Shared UI primitives are in `src/components/ui/`, and reusable cross-page hooks are in `src/hooks/`. Color tokens are defined near the top of `src/app/globals.css`. Light mode is the default, and dark mode is available from the theme control.
 
-## Absensi RFID
-1. Jalankan skema tabel `users`, `shifts`, `attendances` (schema.sql), lalu `supabase/people-schema.sql` dan `supabase/attendance-policies.sql` agar admin yang login dapat mengelola data.
-   Jika `people-schema.sql` sudah pernah dijalankan, jalankan ulang versi terbaru agar field profil Pengajar/Karyawan tersedia dan `users.rfid_uid` boleh kosong sebelum kartu dipasang. Profil mencakup kode pengajar, NIK/identitas, jenis kelamin, tanggal lahir, email, ponsel, alamat, pendidikan, tanggal mulai, status, mata pelajaran atau posisi dan unit kerja.
-2. Env tambahan di `.env.local` (server saja): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DEVICE_SECRET_KEY`, `TZ_OFFSET_MINUTES`, `MIN_GAP_SECONDS`.
-   Env opsional untuk tampilan: `NEXT_PUBLIC_TZ_OFFSET_MINUTES` (default 420 = WIB, samakan dengan `TZ_OFFSET_MINUTES`).
-3. Buka menu **Absensi → Data Kartu** → **Tambah kartu RFID**. Pilih Pelajar/Pengajar/Karyawan, lalu ketik UID atau klik **Scan UID** dan tap kartu yang belum terdaftar pada ESP32; sesi scan berlaku 2 menit.
-4. Scan menggunakan endpoint absensi RFID yang sudah dipakai ESP32; firmware PlatformIO tidak perlu diubah.
-5. Daftar pilihan “Mata pelajaran yang diajar” dapat disesuaikan pada `src/lib/people/config.js`; pilih beberapa mata pelajaran dengan mencentang kotaknya.
-6. Halaman Pengajar dan Karyawan mendukung filter, impor dari template Excel, serta ekspor data yang sudah difilter.
-7. Halaman absensi memuat ulang otomatis tiap 15 detik saat melihat hari ini.
-8. Menu **Absensi → Data Kartu** dapat mengubah UID, melepas kartu tanpa menghapus riwayat, atau menonaktifkan/mengaktifkan pengguna untuk absensi.
+Student import, export, and filter configuration is in `src/lib/students/`. Excel template columns and teacher/employee role settings are in `src/lib/people/config.js`. Existing identities or email addresses are used to match imported people.
 
-Dashboard menampilkan ringkasan pelajar aktif, pengajar, karyawan, absensi hari ini, serta grafik **Pendaftaran & Pendapatan** dengan detail pendapatan saat bar di-hover dan rentang harian, bulanan, serta seluruh tahun riwayat pendaftaran. Pendapatan grafik dijumlahkan dari `rincian_biaya.total` berdasarkan tanggal pendaftaran, bukan catatan pembayaran yang diterima. Menu **Data Anggota** berisi Pelajar, Pengajar, dan Karyawan.
+## RFID attendance
 
-## Menambah halaman/menu
-1. Buat `src/app/(app)/jadwal/page.jsx`:
+1. Set up the `users`, `shifts`, and `attendances` tables with `schema.sql`, then run `supabase/people-schema.sql` and `supabase/attendance-policies.sql` so signed-in admins can manage records. If `people-schema.sql` was applied previously, run its current version to add teacher/employee profile fields and allow `users.rfid_uid` to be empty before a card is assigned. Profiles include instructor code, identity number, gender, birth date, email, phone, address, education, start date, status, subjects or position, and work unit.
+2. Add server-only environment variables to `.env.local`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DEVICE_SECRET_KEY`, `TZ_OFFSET_MINUTES`, and `MIN_GAP_SECONDS`. The optional display variable `NEXT_PUBLIC_TZ_OFFSET_MINUTES` defaults to 420 (WIB) and should match `TZ_OFFSET_MINUTES`.
+3. Open **Absensi → Data Kartu** → **Tambah kartu RFID**. Choose Pelajar, Pengajar, or Karyawan, then enter a UID or select **Scan UID** and tap an unregistered card on the ESP32. Scan sessions last two minutes.
+4. The ESP32 continues to use the existing RFID attendance endpoint; no firmware changes are required.
+5. Adjust the available “Mata pelajaran yang diajar” list in `src/lib/people/config.js`. Multiple subjects can be selected.
+6. Teacher and employee pages support filtering, Excel template imports, and filtered exports.
+7. The attendance page refreshes automatically every 15 seconds when viewing the current day.
+8. **Absensi → Data Kartu** can change a UID, unlink a card without deleting attendance history, or enable/disable attendance access.
+
+The dashboard summarizes active students, teachers, employees, and today's attendance. Its **Pendaftaran & Pendapatan** chart shows daily, monthly, and all-time registration and revenue details on hover. Revenue is calculated from `rincian_biaya.total` by registration date, not from received-payment records. **Data Anggota** contains the Pelajar, Pengajar, and Karyawan pages.
+
+## Add a page and navigation item
+
+1. Create `src/app/(app)/jadwal/page.jsx`:
+
    ```jsx
    export const metadata = { title: 'Jadwal' };
    export default function Page() {
      return <div className="head"><div><h1>Jadwal</h1></div></div>;
    }
    ```
-2. Di `src/lib/shared/constants.js`, beri entri `jadwal` pada `NAV` sebuah `href: '/jadwal'`. Sidebar dan kartu di dashboard muncul otomatis.
 
-## Catatan keamanan
-Anon key terlihat oleh publik; yang melindungi data adalah RLS (`supabase/security.sql`). Jangan pernah menaruh `service_role` key di repo ini. Pemeriksaan login dilakukan di sisi klien (sama seperti versi lama); akses data tetap ditegakkan oleh RLS di database.
+2. Add an item with `href: '/jadwal'` to `NAVIGATION_ITEMS` in `src/lib/shared/constants.js`. The sidebar and dashboard cards are generated automatically.
+
+## Security notes
+
+The anonymous key is public; Supabase row-level security (`supabase/security.sql`) protects the data. Never commit a `service_role` key. Sign-in is checked client-side as in the previous version, while database access is enforced by row-level security.

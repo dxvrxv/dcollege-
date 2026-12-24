@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import Dialog from '@/components/ui/Dialog';
-import { db } from '@/lib/shared/supabase';
-import { ask, toast } from '@/lib/shared/feedback';
+import { supabaseClient } from '@/lib/shared/supabase';
+import { requestConfirmation, showToast } from '@/lib/shared/feedback';
 
 const EMPTY = { nama_shift: '', start_time: '07:00', end_time: '15:00', tolerance_minutes: 10 };
 
@@ -18,13 +18,13 @@ export default function ShiftPage() {
 
   const load = useCallback(async () => {
     setStatus('loading');
-    const { data, error } = await db
+    const { data, error } = await supabaseClient
       .from('shifts')
       .select('id,nama_shift,start_time,end_time,tolerance_minutes')
       .order('start_time');
     if (error) {
       setStatus('error');
-      toast('Gagal memuat shift: ' + error.message, 'err');
+      showToast('Gagal memuat shift: ' + error.message, 'err');
       return;
     }
     setRows(data || []);
@@ -62,10 +62,10 @@ export default function ShiftPage() {
     event.preventDefault();
     const namaShift = form.nama_shift.trim();
     const tolerance = Number(form.tolerance_minutes);
-    if (!namaShift) return toast('Nama shift wajib diisi.', 'err');
-    if (!form.start_time || !form.end_time) return toast('Jam masuk dan pulang wajib diisi.', 'err');
+    if (!namaShift) return showToast('Nama shift wajib diisi.', 'err');
+    if (!form.start_time || !form.end_time) return showToast('Jam masuk dan pulang wajib diisi.', 'err');
     if (!Number.isInteger(tolerance) || tolerance < 0 || tolerance > 180) {
-      return toast('Toleransi harus berupa angka 0–180 menit.', 'err');
+      return showToast('Toleransi harus berupa angka 0–180 menit.', 'err');
     }
 
     setSaving(true);
@@ -76,14 +76,14 @@ export default function ShiftPage() {
       tolerance_minutes: tolerance,
     };
     const { error } = editingId
-      ? await db.from('shifts').update(payload).eq('id', editingId)
-      : await db.from('shifts').insert(payload);
+      ? await supabaseClient.from('shifts').update(payload).eq('id', editingId)
+      : await supabaseClient.from('shifts').insert(payload);
     setSaving(false);
     if (error) {
-      toast(error.message, 'err');
+      showToast(error.message, 'err');
       return;
     }
-    toast(editingId ? 'Shift diperbarui' : 'Shift ditambahkan');
+    showToast(editingId ? 'Shift diperbarui' : 'Shift ditambahkan');
     setFormOpen(false);
     setEditingId(null);
     setForm(EMPTY);
@@ -91,14 +91,14 @@ export default function ShiftPage() {
   }
 
   async function remove(row) {
-    if (!(await ask(`Hapus shift ${row.nama_shift}? Riwayat absensi yang sudah menggunakan shift ini tetap tersimpan.`))) return;
-    const { error } = await db.from('shifts').delete().eq('id', row.id);
+    if (!(await requestConfirmation(`Hapus shift ${row.nama_shift}? Riwayat absensi yang sudah menggunakan shift ini tetap tersimpan.`))) return;
+    const { error } = await supabaseClient.from('shifts').delete().eq('id', row.id);
     if (error) {
-      toast(error.message, 'err');
+      showToast(error.message, 'err');
       return;
     }
     setSelected(null);
-    toast('Shift dihapus');
+    showToast('Shift dihapus');
     await load();
   }
 

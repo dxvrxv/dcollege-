@@ -1,21 +1,20 @@
-/* Konstanta bersama. Menambah halaman baru: buat folder di src/app/(app)/<nama>/page.jsx,
-   lalu beri entri NAV-nya `href`. Sidebar dan kartu modul di dashboard muncul otomatis. */
+/* Shared application constants. Add a page under src/app/(app)/ and add its route to NAVIGATION_ITEMS. */
 import { APP_CONFIG } from './app-config';
 
-export const TABLE = 'FORMULIR PENDAFTARAN SISWA';
-export const KELAS = ['5 SD', '6 SD', '7 SMP', '8 SMP', '9 SMP', '10 SMA', '11 SMA', '12 SMA', 'ALUMNI'];
-export const DRAFT_KEY = APP_CONFIG.storage.studentDraft; // draf form "Tambah pelajar" (localStorage)
+export const STUDENT_TABLE = 'FORMULIR PENDAFTARAN SISWA';
+export const GRADE_LEVELS = ['5 SD', '6 SD', '7 SMP', '8 SMP', '9 SMP', '10 SMA', '11 SMA', '12 SMA', 'ALUMNI'];
+export const STUDENT_DRAFT_STORAGE_KEY = APP_CONFIG.storage.studentDraft;
 
-export const hasDraft = () => {
+export const hasStudentDraft = () => {
   try {
-    return !!localStorage.getItem(DRAFT_KEY);
+    return !!localStorage.getItem(STUDENT_DRAFT_STORAGE_KEY);
   } catch {
     return false;
   }
 };
 
-/* icon = nama ikon di components/Icon.jsx. Tanpa href = tampil sebagai "Segera". */
-export const NAV = [
+/* iconName maps to an icon in components/Icon.jsx. Items without href are shown as coming soon. */
+export const NAVIGATION_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', href: '/', icon: 'grid' },
   {
     id: 'data',
@@ -44,11 +43,11 @@ export const NAV = [
   },
 ];
 
-export const isActive = (n, pathname) =>
-  !!n.href && (
-    n.href === '/'
+export const isNavigationItemActive = (navigationItem, pathname) =>
+  !!navigationItem.href && (
+    navigationItem.href === '/'
       ? pathname === '/'
-      : pathname === n.href.split('?')[0] ||
-        pathname.startsWith(n.href.split('?')[0] + '/') ||
-        !!n.children?.some(child => pathname === child.href)
+      : pathname === navigationItem.href.split('?')[0] ||
+        pathname.startsWith(navigationItem.href.split('?')[0] + '/') ||
+        !!navigationItem.children?.some(childItem => pathname === childItem.href)
   );

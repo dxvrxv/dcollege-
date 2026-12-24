@@ -1,7 +1,7 @@
-import SiswaPage from './_components/SiswaPage';
+import StudentPage from './_components/StudentPage';
 
 export const metadata = { title: 'Pelajar' };
 
 export default function Page() {
-  return <SiswaPage />;
+  return <StudentPage />;
 }

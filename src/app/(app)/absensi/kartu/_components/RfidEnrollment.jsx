@@ -2,12 +2,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import Dialog from '@/components/ui/Dialog';
-import { db, fetchAll } from '@/lib/shared/supabase';
-import { TABLE } from '@/lib/shared/constants';
-import { toast } from '@/lib/shared/feedback';
+import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
+import { STUDENT_TABLE } from '@/lib/shared/constants';
+import { showToast } from '@/lib/shared/feedback';
 
 async function postEnrollment(body) {
-  const { data, error } = await db.auth.getSession();
+  const { data, error } = await supabaseClient.auth.getSession();
   if (error) throw error;
   const token = data.session?.access_token;
   if (!token) throw new Error('Sesi login berakhir. Silakan masuk kembali.');
@@ -37,8 +37,8 @@ export default function RfidEnrollment({ onClose, onDone }) {
   const loadPeople = useCallback(async () => {
     setLoading(true);
     const [students, staff] = await Promise.all([
-      fetchAll(() => db.from(TABLE).select('id,nama_lengkap,no_registrasi').is('deleted_at', null).order('nama_lengkap')),
-      fetchAll(() => db.from('users').select('id,nama,role,rfid_uid').in('role', ['pengajar', 'karyawan']).eq('active', true).order('nama')),
+      fetchAllRows(() => supabaseClient.from(STUDENT_TABLE).select('id,nama_lengkap,no_registrasi').is('deleted_at', null).order('nama_lengkap')),
+      fetchAllRows(() => supabaseClient.from('users').select('id,nama,role,rfid_uid').in('role', ['pengajar', 'karyawan']).eq('active', true).order('nama')),
     ]);
     setLoading(false);
     const loadError = students.error || staff.error;
@@ -83,7 +83,7 @@ export default function RfidEnrollment({ onClose, onDone }) {
       setStatus(`Kartu berhasil terdaftar untuk ${saved.user.nama}.`);
       setSession(null);
       setCapturedUid('');
-      toast('Kartu RFID berhasil ditambahkan');
+      showToast('Kartu RFID berhasil ditambahkan');
       await onDone();
     } catch (saveError) {
       setError(saveError.message);
@@ -103,7 +103,7 @@ export default function RfidEnrollment({ onClose, onDone }) {
         if (result.status === 'completed') {
           setStatus('Kartu berhasil terdaftar.');
           setSession(null);
-          toast('Kartu RFID berhasil ditambahkan');
+          showToast('Kartu RFID berhasil ditambahkan');
           await onDone();
         } else if (result.status === 'expired' || result.status === 'cancelled') {
           setStatus(result.status === 'expired' ? 'Waktu pendaftaran kartu habis.' : 'Pendaftaran kartu dibatalkan.');
@@ -136,7 +136,7 @@ export default function RfidEnrollment({ onClose, onDone }) {
         person_id: selected.id,
         rfid_uid: uid,
       });
-      toast(`Kartu RFID terhubung ke ${selected.name}`);
+      showToast(`Kartu RFID terhubung ke ${selected.name}`);
       setUid('');
       setStatus('Kartu berhasil terdaftar.');
       await onDone();

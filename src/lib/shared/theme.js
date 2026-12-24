@@ -1,22 +1,21 @@
 import { APP_CONFIG } from './app-config';
 
-export const THEME_KEY = APP_CONFIG.storage.theme;
+export const THEME_STORAGE_KEY = APP_CONFIG.storage.theme;
 
-/* Dipasang inline di <head> (app/layout.jsx) agar tema tersimpan terpasang SEBELUM paint pertama,
-   sehingga tidak ada kedipan gelap→terang saat reload. */
-export const THEME_INIT_SCRIPT = `(function(){var t='${APP_CONFIG.defaultTheme}';try{var s=localStorage.getItem('${THEME_KEY}');if(s==='light'||s==='dark')t=s}catch(e){}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'${APP_CONFIG.themeColor.light}':'${APP_CONFIG.themeColor.dark}')})();`;
+/* Runs in the document head before the first paint to prevent a flash of the wrong theme. */
+export const THEME_INIT_SCRIPT = `(function(){var theme='${APP_CONFIG.defaultTheme}';try{var savedTheme=localStorage.getItem('${THEME_STORAGE_KEY}');if(savedTheme==='light'||savedTheme==='dark')theme=savedTheme}catch(error){}document.documentElement.dataset.theme=theme;var themeColorMeta=document.querySelector('meta[name="theme-color"]');if(themeColorMeta)themeColorMeta.setAttribute('content',theme==='light'?'${APP_CONFIG.themeColor.light}':'${APP_CONFIG.themeColor.dark}')})();`;
 
-export const getTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+export const getCurrentTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 
-export function setTheme(t) {
-  const theme = t === 'dark' ? 'dark' : 'light';
-  document.documentElement.dataset.theme = theme;
-  const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.setAttribute('content', APP_CONFIG.themeColor[theme]);
+export function applyTheme(theme) {
+  const normalizedTheme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = normalizedTheme;
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeColorMeta) themeColorMeta.setAttribute('content', APP_CONFIG.themeColor[normalizedTheme]);
   try {
-    localStorage.setItem(THEME_KEY, theme);
+    localStorage.setItem(THEME_STORAGE_KEY, normalizedTheme);
   } catch {
-    /* mode privat: tetap berlaku untuk tab ini */
+    /* Keep the theme active for this tab if storage is unavailable. */
   }
-  return theme;
+  return normalizedTheme;
 }

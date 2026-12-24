@@ -1,76 +1,103 @@
-import { digits, num } from '../shared/format';
-import { FEES, OPT, PROGRAM_BY_KELAS, TEST, TEST_BY_KELAS, TEXT } from './config';
+import { getPhoneNumberDigits, parseNumericAmount } from '../shared/format';
+import {
+  ADMISSION_TESTS,
+  ADMISSION_TESTS_BY_GRADE_LEVEL,
+  PROGRAMS_BY_GRADE_LEVEL,
+  STUDENT_FEE_CATEGORIES,
+  STUDENT_OPTIONS,
+  STUDENT_TEXT_FIELDS,
+} from './config';
 
-/* rencana_tes lama berupa satu objek, yang baru berupa array → selalu dibaca sebagai array */
-export function plansOf(s) {
-  const r = s.rencana_tes;
-  return (Array.isArray(r) ? r : r ? [r] : []).filter(p => p && p.jenis);
+/* Older records may store one test-plan object; current records store an array. */
+export function getStudentTestPlans(student) {
+  const storedPlans = student.rencana_tes;
+  return (Array.isArray(storedPlans) ? storedPlans : storedPlans ? [storedPlans] : []).filter(plan => plan && plan.jenis);
 }
-export function planText(p) {
-  return [TEST[p.jenis]?.[0] || p.jenis, p.target, p.lainnya, [p.pilihan1, p.pilihan2].filter(Boolean).join(' / ')].filter(Boolean).join(' → ');
+
+export function formatAdmissionTestPlan(plan) {
+  return [
+    ADMISSION_TESTS[plan.jenis]?.[0] || plan.jenis,
+    plan.target,
+    plan.lainnya,
+    [plan.pilihan1, plan.pilihan2].filter(Boolean).join(' / '),
+  ]
+    .filter(Boolean)
+    .join(' → ');
 }
 
-export const FAS = ['Sudah mendapat fasilitas', 'Belum mendapat fasilitas'];
-export const fasOf = s => FAS[s.sudah_fasilitas ? 0 : 1];
+export const FACILITY_STATUS_LABELS = ['Sudah mendapat fasilitas', 'Belum mendapat fasilitas'];
+export const getStudentFacilityStatus = student => FACILITY_STATUS_LABELS[student.sudah_fasilitas ? 0 : 1];
 
-export const schemaHint = err =>
-  /no_registrasi|nama_kelas|sudah_fasilitas|schema cache|column/i.test(err.message)
+export const getStudentSchemaErrorMessage = error =>
+  /no_registrasi|nama_kelas|sudah_fasilitas|schema cache|column/i.test(error.message)
     ? 'Kolom baru (no_registrasi / nama_kelas / sudah_fasilitas) belum ada di database. Jalankan supabase/migration.sql di Supabase SQL Editor, lalu simpan lagi. Data di form tidak hilang.'
-    : err.message;
+    : error.message;
 
-export function insta(v) {
-  const u = v.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@+/, '').replace(/\/.*$/, '');
-  if (u && !/^[\w.]{1,30}$/.test(u)) throw Error('Instagram hanya boleh berisi huruf, angka, titik, dan garis bawah (maks. 30 karakter).');
-  return u && '@' + u;
+export function normalizeInstagramHandle(value) {
+  const instagramHandle = value.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@+/, '').replace(/\/.*$/, '');
+  if (instagramHandle && !/^[\w.]{1,30}$/.test(instagramHandle)) {
+    throw Error('Instagram hanya boleh berisi huruf, angka, titik, dan garis bawah (maks. 30 karakter).');
+  }
+  return instagramHandle && `@${instagramHandle}`;
 }
 
-export function parsePhone(raw, label) {
-  const d = digits(raw);
-  if (d && !/^08\d{8,11}$/.test(d)) throw Error(`${label} tidak valid. Contoh: 0812-3456-7890.`);
-  return d || null;
+export function parseIndonesianPhoneNumber(rawPhoneNumber, fieldLabel) {
+  const phoneDigits = getPhoneNumberDigits(rawPhoneNumber);
+  if (phoneDigits && !/^08\d{8,11}$/.test(phoneDigits)) {
+    throw Error(`${fieldLabel} tidak valid. Contoh: 0812-3456-7890.`);
+  }
+  return phoneDigits || null;
 }
 
-/* ---- Program & rencana tes bergantung pada Tingkat Kelas ---- */
-export function programList(kelas) {
-  const list = [...(PROGRAM_BY_KELAS[kelas] || OPT.program)];
-  if (!list.includes('LAINNYA')) list.push('LAINNYA');
-  return list;
+/* Programs and available admission tests depend on the student's grade level. */
+export function getProgramsForGradeLevel(gradeLevel) {
+  const availablePrograms = [...(PROGRAMS_BY_GRADE_LEVEL[gradeLevel] || STUDENT_OPTIONS.programOptions)];
+  if (!availablePrograms.includes('LAINNYA')) availablePrograms.push('LAINNYA');
+  return availablePrograms;
 }
-export const allowedTests = kelas => TEST_BY_KELAS[kelas] || [];
 
-export const emptyPlan = () => ({ jenis: '', target: '', lainnya: '', pilihan1: '', pilihan2: '' });
+export const getAdmissionTestsForGradeLevel = gradeLevel => ADMISSION_TESTS_BY_GRADE_LEVEL[gradeLevel] || [];
 
-/* hanya rencana yang sudah punya jenis; semua nilai di-trim */
-export const cleanPlans = plans =>
-  plans
-    .map(p => Object.fromEntries(Object.keys(emptyPlan()).map(k => [k, String(p?.[k] ?? '').trim()])))
-    .filter(p => p.jenis);
+export const createEmptyAdmissionTestPlan = () => ({ jenis: '', target: '', lainnya: '', pilihan1: '', pilihan2: '' });
 
-/* ---- Form → payload database ---- */
-export function buildPayload(v, plans) {
-  const t = n => String(v[n] ?? '').trim();
-  const fees = {};
-  FEES.forEach(([k]) => (fees[k] = { jumlah: num(t('biaya_' + k)), keterangan: t('ket_biaya_' + k) }));
-  fees.total = FEES.reduce((a, [k]) => a + fees[k].jumlah, 0);
-  const kl = t('tingkat_kelas');
-  const pl = cleanPlans(plans);
-  const pr = t('pilihan_program_bimbel');
-  const ps = parsePhone(v.nomor_ponsel, 'Nomor ponsel pelajar');
+/* Keep only test plans with a selected test and trim every stored value. */
+export const normalizeAdmissionTestPlans = testPlans =>
+  testPlans
+    .map(testPlan => Object.fromEntries(Object.keys(createEmptyAdmissionTestPlan()).map(key => [key, String(testPlan?.[key] ?? '').trim()])))
+    .filter(testPlan => testPlan.jenis);
+
+/* Convert student form values into the database payload. */
+export function buildStudentDatabasePayload(formValues, admissionTestPlans) {
+  const getTrimmedValue = fieldName => String(formValues[fieldName] ?? '').trim();
+  const feeDetails = {};
+  STUDENT_FEE_CATEGORIES.forEach(([feeKey]) => {
+    feeDetails[feeKey] = {
+      jumlah: parseNumericAmount(getTrimmedValue(`biaya_${feeKey}`)),
+      keterangan: getTrimmedValue(`ket_biaya_${feeKey}`),
+    };
+  });
+  feeDetails.total = STUDENT_FEE_CATEGORIES.reduce((total, [feeKey]) => total + feeDetails[feeKey].jumlah, 0);
+
+  const gradeLevelLabel = getTrimmedValue('tingkat_kelas');
+  const normalizedTestPlans = normalizeAdmissionTestPlans(admissionTestPlans);
+  const selectedProgram = getTrimmedValue('pilihan_program_bimbel');
+  const studentPhoneNumber = parseIndonesianPhoneNumber(formValues.nomor_ponsel, 'Nomor ponsel pelajar');
+
   return {
-    ...Object.fromEntries(TEXT.map(n => [n, t(n)])),
-    nomor_ponsel: ps ? +ps : null,
-    nomor_ponsel_ayah: parsePhone(v.nomor_ponsel_ayah, 'Nomor ponsel ayah'),
-    nomor_ponsel_ibu: parsePhone(v.nomor_ponsel_ibu, 'Nomor ponsel ibu'),
-    instagram: insta(t('instagram')),
-    tingkat_kelas: parseInt(kl) || null,
-    tingkat_kelas_label: kl,
-    pilihan_program_bimbel: pr === 'LAINNYA' ? `LAINNYA: ${t('program_bimbel_lainnya')}` : pr,
-    rencana_tes: pl.length ? pl : null, // array: satu siswa boleh punya beberapa rencana tes
-    rincian_biaya: fees,
-    sudah_fasilitas: !!v.sudah_fasilitas,
-    tanggal_lahir: t('tanggal_lahir') || null,
-    tanggal_pendaftaran: t('tanggal_pendaftaran') || null,
-    tinggi_badan: t('tinggi_badan') ? +t('tinggi_badan') : null,
-    berat_badan: t('berat_badan') ? +t('berat_badan') : null,
+    ...Object.fromEntries(STUDENT_TEXT_FIELDS.map(fieldName => [fieldName, getTrimmedValue(fieldName)])),
+    nomor_ponsel: studentPhoneNumber ? +studentPhoneNumber : null,
+    nomor_ponsel_ayah: parseIndonesianPhoneNumber(formValues.nomor_ponsel_ayah, 'Nomor ponsel ayah'),
+    nomor_ponsel_ibu: parseIndonesianPhoneNumber(formValues.nomor_ponsel_ibu, 'Nomor ponsel ibu'),
+    instagram: normalizeInstagramHandle(getTrimmedValue('instagram')),
+    tingkat_kelas: parseInt(gradeLevelLabel) || null,
+    tingkat_kelas_label: gradeLevelLabel,
+    pilihan_program_bimbel: selectedProgram === 'LAINNYA' ? `LAINNYA: ${getTrimmedValue('program_bimbel_lainnya')}` : selectedProgram,
+    rencana_tes: normalizedTestPlans.length ? normalizedTestPlans : null,
+    rincian_biaya: feeDetails,
+    sudah_fasilitas: !!formValues.sudah_fasilitas,
+    tanggal_lahir: getTrimmedValue('tanggal_lahir') || null,
+    tanggal_pendaftaran: getTrimmedValue('tanggal_pendaftaran') || null,
+    tinggi_badan: getTrimmedValue('tinggi_badan') ? +getTrimmedValue('tinggi_badan') : null,
+    berat_badan: getTrimmedValue('berat_badan') ? +getTrimmedValue('berat_badan') : null,
   };
 }

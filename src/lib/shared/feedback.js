@@ -1,18 +1,17 @@
-/* toast() dan ask() bisa dipanggil dari mana saja (event handler). Tampilannya dirender oleh
-   components/UiHost.jsx yang dipasang sekali di app/layout.jsx. */
-const listeners = new Set();
-const emit = e => listeners.forEach(l => l(e));
+/* UI notifications can be triggered from any event handler. UiHost renders them once at the app root. */
+const uiEventListeners = new Set();
+const emitUiEvent = event => uiEventListeners.forEach(eventListener => eventListener(event));
 
-export const subscribe = fn => {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
+export const subscribeToUiEvents = listener => {
+  uiEventListeners.add(listener);
+  return () => uiEventListeners.delete(listener);
 };
 
-export function toast(msg, type = 'ok') {
-  emit({ kind: 'toast', msg, type });
+export function showToast(message, type = 'ok') {
+  emitUiEvent({ kind: 'toast', msg: message, type });
 }
 
-/* Dialog konfirmasi → Promise<boolean> */
-export function ask(msg, ok = 'Hapus') {
-  return new Promise(resolve => emit({ kind: 'ask', msg, ok, resolve }));
+/* Resolve with true if the user confirms the dialog. */
+export function requestConfirmation(message, confirmLabel = 'Hapus') {
+  return new Promise(resolve => emitUiEvent({ kind: 'ask', msg: message, ok: confirmLabel, resolve }));
 }

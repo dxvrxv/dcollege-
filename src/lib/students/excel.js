@@ -1,53 +1,58 @@
-/* Ekspor & impor Excel halaman Pelajar (port dari siswa-excel.js).
-   Pustaka SheetJS dimuat HANYA saat dibutuhkan (Unduh, Impor, Template) lewat import() dinamis,
-   sehingga tidak membebani bundel halaman lain. */
-import { KELAS } from '../shared/constants';
-import { digits, fmtDate, kelasOf, norm, num, tel } from '../shared/format';
-import { FEES, OPT, TEXT, XCOLS } from './config';
-import { insta, plansOf, planText } from './helpers';
+/* Student Excel export and import. Load SheetJS only when an Excel action is requested,
+   keeping it out of the initial bundles for other pages. */
+import { GRADE_LEVELS } from '../shared/constants';
+import { getPhoneNumberDigits, formatDate, getStudentGradeLevel, normalizeSearchText, parseNumericAmount, ensurePhoneNumberLeadingZero } from '../shared/format';
+import { STUDENT_FEE_CATEGORIES, STUDENT_OPTIONS, STUDENT_TEXT_FIELDS, STUDENT_EXCEL_COLUMNS } from './config';
+import { normalizeInstagramHandle, getStudentTestPlans, formatAdmissionTestPlan } from './helpers';
 import { loadXLSX } from '../shared/xlsx';
-import { toast } from '../shared/feedback';
+import { showToast } from '../shared/feedback';
 
-/* ---------- Ekspor ---------- */
-export async function exportXlsx(rows) {
-  if (!rows.length) return toast('Tidak ada data untuk diunduh', 'err');
+/* ---------- Export ---------- */
+export async function exportStudentRowsToXlsx(rows) {
+  if (!rows.length) return showToast('Tidak ada data untuk diunduh', 'err');
   const XLSX = await loadXLSX();
   if (!XLSX) return;
-  const data = rows.map(s => {
-    const o = {};
-    const fee = s.rincian_biaya || {};
-    XCOLS.forEach(([k, l]) => (o[l] = k.startsWith('nomor_ponsel') ? tel(s[k]) : (s[k] ?? '')));
-    o['Tingkat kelas'] = kelasOf(s);
-    o['Nama kelas'] = s.nama_kelas ?? '';
-    o['Sudah mendapatkan fasilitas'] = s.sudah_fasilitas ? 'Ya' : 'Tidak';
-    o['Rencana tes'] = plansOf(s).map(planText).join(' | ');
-    FEES.forEach(([k, l]) => (o['Biaya ' + l.toLowerCase()] = fee[k]?.jumlah ?? 0));
-    o['Total biaya'] = fee.total ?? 0;
-    o['Tanggal pendaftaran'] = fmtDate(s.tanggal_pendaftaran, true);
-    return o;
+  const data = rows.map(studentRecord => {
+    const exportRow = {};
+    const feeDetails = studentRecord.rincian_biaya || {};
+    STUDENT_EXCEL_COLUMNS.forEach(([fieldName, columnLabel]) => {
+      exportRow[columnLabel] = fieldName.startsWith('nomor_ponsel')
+        ? ensurePhoneNumberLeadingZero(studentRecord[fieldName])
+        : (studentRecord[fieldName] ?? '');
+    });
+    exportRow['Tingkat kelas'] = getStudentGradeLevel(studentRecord);
+    exportRow['Nama kelas'] = studentRecord.nama_kelas ?? '';
+    exportRow['Sudah mendapatkan fasilitas'] = studentRecord.sudah_fasilitas ? 'Ya' : 'Tidak';
+    exportRow['Rencana tes'] = getStudentTestPlans(studentRecord).map(formatAdmissionTestPlan).join(' | ');
+    STUDENT_FEE_CATEGORIES.forEach(([feeCategory, feeLabel]) => {
+      exportRow['Biaya ' + feeLabel.toLowerCase()] = feeDetails[feeCategory]?.jumlah ?? 0;
+    });
+    exportRow['Total biaya'] = feeDetails.total ?? 0;
+    exportRow['Tanggal pendaftaran'] = formatDate(studentRecord.tanggal_pendaftaran, true);
+    return exportRow;
   });
   const sheet = XLSX.utils.json_to_sheet(data);
   const book = XLSX.utils.book_new();
   sheet['!cols'] = Object.keys(data[0]).map(() => ({ wch: 20 }));
   XLSX.utils.book_append_sheet(book, sheet, 'Data Pelajar');
   XLSX.writeFile(book, `data-pelajar-${new Date().toISOString().slice(0, 10)}.xlsx`);
-  toast(`${data.length} data diunduh`);
+  showToast(`${data.length} data diunduh`);
 }
 
-export async function downloadTemplate() {
+export async function downloadStudentImportTemplate() {
   const XLSX = await loadXLSX();
   if (!XLSX) return;
-  const heads = [...XCOLS.map(x => x[1]), 'Tingkat kelas', 'Nama kelas', 'Sudah mendapatkan fasilitas', 'Biaya pendaftaran', 'Biaya bimbel', 'Biaya jasmani', 'Biaya lainnya', 'Tanggal pendaftaran'];
+  const heads = [...STUDENT_EXCEL_COLUMNS.map(x => x[1]), 'Tingkat kelas', 'Nama kelas', 'Sudah mendapatkan fasilitas', 'Biaya pendaftaran', 'Biaya bimbel', 'Biaya jasmani', 'Biaya lainnya', 'Tanggal pendaftaran'];
   const data = XLSX.utils.aoa_to_sheet([heads]);
   const help = XLSX.utils.aoa_to_sheet([
     ['Petunjuk impor'],
     ['Isi data di sheet "Data Pelajar" mulai baris 2. Hanya "Nama lengkap" yang wajib.'],
     ['No. registrasi yang sudah ada di sistem → datanya diperbarui (kolom kosong tidak menghapus data).'],
-    [`Tingkat kelas: ${KELAS.join(', ')}`],
+    [`Tingkat kelas: ${GRADE_LEVELS.join(', ')}`],
     ['Jenis kelamin: Laki-laki / Perempuan. Sudah mendapatkan fasilitas: Ya / Tidak.'],
     ['Tanggal: 2026-12-31, 31/12/2026, atau format tanggal Excel. Tanggal pendaftaran boleh memakai jam: 2026-12-31 14:30.'],
     ['Nomor ponsel: 0812-3456-7890 (awalan 62 otomatis menjadi 0).'],
-    [`Program: ${OPT.program.join(', ')}. Nama lain disimpan sebagai LAINNYA.`],
+    [`Program: ${STUDENT_OPTIONS.programOptions.join(', ')}. Nama lain disimpan sebagai LAINNYA.`],
   ]);
   const book = XLSX.utils.book_new();
   data['!cols'] = heads.map(() => ({ wch: 20 }));
@@ -57,11 +62,10 @@ export async function downloadTemplate() {
   XLSX.writeFile(book, 'template-impor-pelajar.xlsx');
 }
 
-/* ---------- Impor ---------- */
+/* ---------- Import ---------- */
 
-/* Judul kolom di Excel (huruf kecil, tanpa spasi/simbol) → kolom database.
-   Untuk menerima judul kolom lain, cukup tambahkan alias di sini. */
-const IMP_COLS = {
+/* Normalized spreadsheet headers map to database fields. Add aliases here to accept new headers. */
+const STUDENT_IMPORT_HEADER_ALIASES = {
   no_registrasi: ['noregistrasi', 'noreg', 'nomorregistrasi', 'nomorreg', 'registrasi'],
   nama_lengkap: ['namalengkap', 'nama', 'namasiswa'],
   nama_panggilan: ['namapanggilan', 'panggilan'],
@@ -87,162 +91,184 @@ const IMP_COLS = {
   tanggal_pendaftaran: ['tanggalpendaftaran', 'tglpendaftaran', 'terdaftar'],
   biaya_pendaftaran: ['biayapendaftaran'], biaya_bimbel: ['biayabimbel'], biaya_jasmani: ['biayajasmani'], biaya_lainnya: ['biayalainnya'],
 };
-const IMP_TEXT = ['no_registrasi', 'nama_lengkap', 'nama_panggilan', 'tempat_lahir', 'alamat_siswa', 'asal_sekolah', 'rekomendasi', 'nama_ayah', 'pekerjaan_ayah', 'nama_ibu', 'pekerjaan_ibu', 'alamat_orangtua', 'keterangan_program_bimbel', 'nama_kelas'];
-const hkey = h => String(h ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const IMP_MAP = Object.fromEntries(Object.entries(IMP_COLS).flatMap(([k, a]) => a.map(x => [x, k])));
+const STUDENT_IMPORT_TEXT_FIELDS = ['no_registrasi', 'nama_lengkap', 'nama_panggilan', 'tempat_lahir', 'alamat_siswa', 'asal_sekolah', 'rekomendasi', 'nama_ayah', 'pekerjaan_ayah', 'nama_ibu', 'pekerjaan_ibu', 'alamat_orangtua', 'keterangan_program_bimbel', 'nama_kelas'];
+const normalizeSpreadsheetHeader = h => String(h ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const STUDENT_IMPORT_FIELD_BY_HEADER = Object.fromEntries(Object.entries(STUDENT_IMPORT_HEADER_ALIASES).flatMap(([k, a]) => a.map(x => [x, k])));
 
-const cell = v => (v == null ? '' : String(v).trim());
-const pickOf = (list, v) => list.find(x => x.toLowerCase() === v.toLowerCase());
-const p2 = n => String(n).padStart(2, '0');
-const MON = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, ags: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
-const dateOk = (y, m, d, t) => {
+const getTrimmedCellText = v => (v == null ? '' : String(v).trim());
+const findCaseInsensitiveOption = (list, v) => list.find(x => x.toLowerCase() === v.toLowerCase());
+const padTwoDigits = n => String(n).padStart(2, '0');
+const MONTH_NUMBERS_BY_ABBREVIATION = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, ags: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+const createValidatedDateParts = (y, m, d, t) => {
   const x = new Date(y, m - 1, d);
   return x.getFullYear() === y && x.getMonth() === m - 1 && x.getDate() === d && t.H < 24 && t.M < 60 ? { y, m, d, H: t.H, M: t.M } : null;
 };
 
-/* Tanggal dari Excel: angka serial, 2026-12-31, 31/12/2026, "31 Des 2026 14.30" → {y,m,d,H,M} */
-function whenOf(XLSX, v) {
-  if (v == null || v === '') return null;
-  if (typeof v === 'number') {
-    const p = v > 0 && v < 2958466 && XLSX.SSF.parse_date_code(v);
-    return p ? dateOk(p.y, p.m, p.d, { H: p.H, M: p.M }) : null;
+/* Parse Excel serials, ISO dates, localized dates, and optional times into date parts. */
+function parseSpreadsheetDate(XLSX, rawValue) {
+  if (rawValue == null || rawValue === '') return null;
+  if (typeof rawValue === 'number') {
+    const parsedDate = rawValue > 0 && rawValue < 2958466 && XLSX.SSF.parse_date_code(rawValue);
+    return parsedDate ? createValidatedDateParts(parsedDate.y, parsedDate.m, parsedDate.d, { H: parsedDate.H, M: parsedDate.M }) : null;
   }
-  const s = String(v).trim().toLowerCase();
-  const tm = s.match(/(\d{1,2})[.:](\d{2})(?:[.:]\d{2})?\s*$/);
-  const t = tm ? { H: +tm[1], M: +tm[2] } : { H: 0, M: 0 };
-  let m;
-  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return dateOk(+m[1], +m[2], +m[3], t);
-  if ((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/))) return dateOk(+m[3] < 100 ? 2000 + +m[3] : +m[3], +m[2], +m[1], t);
-  if ((m = s.match(/^(\d{1,2})\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})/))) return MON[m[2]] ? dateOk(+m[3], MON[m[2]], +m[1], t) : null;
+  const normalizedDateText = String(rawValue).trim().toLowerCase();
+  const timeMatch = normalizedDateText.match(/(\d{1,2})[.:](\d{2})(?:[.:]\d{2})?\s*$/);
+  const timeParts = timeMatch ? { H: +timeMatch[1], M: +timeMatch[2] } : { H: 0, M: 0 };
+  let dateMatch;
+  if ((dateMatch = normalizedDateText.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return createValidatedDateParts(+dateMatch[1], +dateMatch[2], +dateMatch[3], timeParts);
+  if ((dateMatch = normalizedDateText.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/))) return createValidatedDateParts(+dateMatch[3] < 100 ? 2000 + +dateMatch[3] : +dateMatch[3], +dateMatch[2], +dateMatch[1], timeParts);
+  if ((dateMatch = normalizedDateText.match(/^(\d{1,2})\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})/))) {
+    return MONTH_NUMBERS_BY_ABBREVIATION[dateMatch[2]] ? createValidatedDateParts(+dateMatch[3], MONTH_NUMBERS_BY_ABBREVIATION[dateMatch[2]], +dateMatch[1], timeParts) : null;
+  }
   return null;
 }
 
-/* "10", "10 sma", "10SMA", "alumni" → salah satu isi KELAS, atau '' bila tidak dikenali */
-function kelasFrom(v) {
-  const s = norm(v);
-  const n = parseInt(s);
-  const compact = s.replace(/\s/g, '');
-  if (!s) return '';
-  return KELAS.find(k => k === s) || KELAS.find(k => k.replace(/\s/g, '') === compact) || (n ? KELAS.find(k => k === `${n} ${n <= 6 ? 'SD' : n <= 9 ? 'SMP' : 'SMA'}`) : '') || '';
+/* Normalize values such as "10 sma", "10SMA", or "alumni" to a configured grade level. */
+function getGradeLevelFromSpreadsheetValue(rawGradeLevel) {
+  const normalizedGradeLevel = normalizeSearchText(rawGradeLevel);
+  const numericGradeLevel = parseInt(normalizedGradeLevel);
+  const compactGradeLevel = normalizedGradeLevel.replace(/\s/g, '');
+  if (!normalizedGradeLevel) return '';
+  return GRADE_LEVELS.find(gradeLevel => gradeLevel === normalizedGradeLevel) ||
+    GRADE_LEVELS.find(gradeLevel => gradeLevel.replace(/\s/g, '') === compactGradeLevel) ||
+    (numericGradeLevel
+      ? GRADE_LEVELS.find(gradeLevel => gradeLevel === `${numericGradeLevel} ${numericGradeLevel <= 6 ? 'SD' : numericGradeLevel <= 9 ? 'SMP' : 'SMA'}`)
+      : '') ||
+    '';
 }
 
-/* Satu baris Excel → { rec: kolom yang terisi saja, fees, w: catatan }. Sel kosong tidak pernah menimpa data lama. */
-function importRow(XLSX, r) {
-  const w = [];
-  const rec = {};
-  const fees = {};
-  const s = k => cell(r[k]);
-  for (const k of IMP_TEXT) if (s(k)) rec[k] = s(k);
+/* Parse one row, preserving only populated fields so blank cells never overwrite saved data. */
+function parseStudentRow(XLSX, rowData) {
+  const warnings = [];
+  const record = {};
+  const feeAmounts = {};
+  const getCellValue = fieldName => getTrimmedCellText(rowData[fieldName]);
+  for (const fieldName of STUDENT_IMPORT_TEXT_FIELDS) if (getCellValue(fieldName)) record[fieldName] = getCellValue(fieldName);
 
-  const g = s('jenis_kelamin').toLowerCase();
-  if (g) {
-    const v = /^(l|laki|pria|m)/.test(g) ? OPT.jk[0] : /^(p|perem|wanita|f)/.test(g) ? OPT.jk[1] : '';
-    v ? (rec.jenis_kelamin = v) : w.push(`Jenis kelamin "${s('jenis_kelamin')}" tidak dikenali — dikosongkan`);
+  const genderText = getCellValue('jenis_kelamin').toLowerCase();
+  if (genderText) {
+    const normalizedGender = /^(l|laki|pria|m)/.test(genderText) ? STUDENT_OPTIONS.genderOptions[0] : /^(p|perem|wanita|f)/.test(genderText) ? STUDENT_OPTIONS.genderOptions[1] : '';
+    normalizedGender ? (record.jenis_kelamin = normalizedGender) : warnings.push(`Jenis kelamin "${getCellValue('jenis_kelamin')}" tidak dikenali — dikosongkan`);
   }
-  if (s('agama')) {
-    const a = s('agama');
-    const t = a.toLowerCase();
-    rec.agama = pickOf(OPT.agama, a) || (/^(kristen|protestan)/.test(t) ? 'Kristen Protestan' : /^bud/.test(t) ? 'Buddha' : /^(kong|khong)/.test(t) ? 'Konghucu' : a);
+  if (getCellValue('agama')) {
+    const religionText = getCellValue('agama');
+    const normalizedReligionText = religionText.toLowerCase();
+    record.agama = findCaseInsensitiveOption(STUDENT_OPTIONS.religionOptions, religionText) || (/^(kristen|protestan)/.test(normalizedReligionText) ? 'Kristen Protestan' : /^bud/.test(normalizedReligionText) ? 'Buddha' : /^(kong|khong)/.test(normalizedReligionText) ? 'Konghucu' : religionText);
   }
-  for (const p of ['ayah', 'ibu']) {
-    const e = s(`pendidikan_terakhir_${p}`);
-    if (e) rec[`pendidikan_terakhir_${p}`] = pickOf(OPT.edu, e) || e.toUpperCase();
+  for (const parentRole of ['ayah', 'ibu']) {
+    const educationLevel = getCellValue(`pendidikan_terakhir_${parentRole}`);
+    if (educationLevel) record[`pendidikan_terakhir_${parentRole}`] = findCaseInsensitiveOption(STUDENT_OPTIONS.educationOptions, educationLevel) || educationLevel.toUpperCase();
   }
 
-  for (const k of ['tinggi_badan', 'berat_badan']) {
-    const raw = s(k);
-    if (!raw) continue;
-    const n = parseFloat(raw.replace(',', '.'));
-    n > 0 ? (rec[k] = n) : w.push(`${k === 'tinggi_badan' ? 'Tinggi' : 'Berat'} "${raw}" tidak valid — dikosongkan`);
+  for (const fieldName of ['tinggi_badan', 'berat_badan']) {
+    const rawValue = getCellValue(fieldName);
+    if (!rawValue) continue;
+    const numericValue = parseFloat(rawValue.replace(',', '.'));
+    numericValue > 0 ? (record[fieldName] = numericValue) : warnings.push(`${fieldName === 'tinggi_badan' ? 'Tinggi' : 'Berat'} "${rawValue}" tidak valid — dikosongkan`);
   }
-  for (const k of ['tanggal_lahir', 'tanggal_pendaftaran']) {
-    const raw = r[k];
-    if (raw == null || raw === '') continue;
-    const t = whenOf(XLSX, raw);
-    if (!t) {
-      w.push(`${k === 'tanggal_lahir' ? 'Tanggal lahir' : 'Tanggal pendaftaran'} "${cell(raw)}" tidak dikenali — dikosongkan`);
+  for (const fieldName of ['tanggal_lahir', 'tanggal_pendaftaran']) {
+    const rawValue = rowData[fieldName];
+    if (rawValue == null || rawValue === '') continue;
+    const dateParts = parseSpreadsheetDate(XLSX, rawValue);
+    if (!dateParts) {
+      warnings.push(`${fieldName === 'tanggal_lahir' ? 'Tanggal lahir' : 'Tanggal pendaftaran'} "${getTrimmedCellText(rawValue)}" tidak dikenali — dikosongkan`);
       continue;
     }
-    rec[k] = `${t.y}-${p2(t.m)}-${p2(t.d)}` + (k === 'tanggal_pendaftaran' ? `T${p2(t.H)}:${p2(t.M)}` : '');
+    record[fieldName] = `${dateParts.y}-${padTwoDigits(dateParts.m)}-${padTwoDigits(dateParts.d)}` + (fieldName === 'tanggal_pendaftaran' ? `T${padTwoDigits(dateParts.H)}:${padTwoDigits(dateParts.M)}` : '');
   }
-  const phone = (k, label) => {
-    const raw = s(k);
-    if (!raw) return;
-    let d = digits(raw);
-    if (d && !d.startsWith('0')) d = '0' + d; // angka di Excel kehilangan 0 di depan
-    /^08\d{8,11}$/.test(d) ? (rec[k] = k === 'nomor_ponsel' ? +d : d) : w.push(`${label} "${raw}" tidak valid — dikosongkan`);
+  const parsePhoneField = (fieldName, displayLabel) => {
+    const rawValue = getCellValue(fieldName);
+    if (!rawValue) return;
+    let phoneDigits = getPhoneNumberDigits(rawValue);
+    if (phoneDigits && !phoneDigits.startsWith('0')) phoneDigits = '0' + phoneDigits;
+    /^08\d{8,11}$/.test(phoneDigits)
+      ? (record[fieldName] = fieldName === 'nomor_ponsel' ? +phoneDigits : phoneDigits)
+      : warnings.push(`${displayLabel} "${rawValue}" tidak valid — dikosongkan`);
   };
-  phone('nomor_ponsel', 'Ponsel pelajar');
-  phone('nomor_ponsel_ayah', 'Ponsel ayah');
-  phone('nomor_ponsel_ibu', 'Ponsel ibu');
-  if (s('instagram')) {
+  parsePhoneField('nomor_ponsel', 'Ponsel pelajar');
+  parsePhoneField('nomor_ponsel_ayah', 'Ponsel ayah');
+  parsePhoneField('nomor_ponsel_ibu', 'Ponsel ibu');
+  if (getCellValue('instagram')) {
     try {
-      const u = insta(s('instagram'));
-      if (u) rec.instagram = u;
+      const instagramHandle = normalizeInstagramHandle(getCellValue('instagram'));
+      if (instagramHandle) record.instagram = instagramHandle;
     } catch {
-      w.push(`Instagram "${s('instagram')}" tidak valid — dikosongkan`);
+      warnings.push(`Instagram "${getCellValue('instagram')}" tidak valid — dikosongkan`);
     }
   }
 
-  if (s('tingkat_kelas')) {
-    const k = kelasFrom(s('tingkat_kelas'));
-    k ? ((rec.tingkat_kelas = parseInt(k) || null), (rec.tingkat_kelas_label = k)) : w.push(`Tingkat kelas "${s('tingkat_kelas')}" tidak dikenali (pakai: ${KELAS.join(', ')}) — dikosongkan`);
+  if (getCellValue('tingkat_kelas')) {
+    const gradeLevel = getGradeLevelFromSpreadsheetValue(getCellValue('tingkat_kelas'));
+    gradeLevel
+      ? ((record.tingkat_kelas = parseInt(gradeLevel) || null), (record.tingkat_kelas_label = gradeLevel))
+      : warnings.push(`Tingkat kelas "${getCellValue('tingkat_kelas')}" tidak dikenali (pakai: ${GRADE_LEVELS.join(', ')}) — dikosongkan`);
   }
-  if (s('pilihan_program_bimbel')) {
-    const pr = s('pilihan_program_bimbel');
-    rec.pilihan_program_bimbel = pickOf(OPT.program, pr) || (/^lainnya:/i.test(pr) ? pr : `LAINNYA: ${pr}`);
+  if (getCellValue('pilihan_program_bimbel')) {
+    const selectedProgram = getCellValue('pilihan_program_bimbel');
+    record.pilihan_program_bimbel = findCaseInsensitiveOption(STUDENT_OPTIONS.programOptions, selectedProgram) || (/^lainnya:/i.test(selectedProgram) ? selectedProgram : `LAINNYA: ${selectedProgram}`);
   }
-  if (s('sudah_fasilitas')) rec.sudah_fasilitas = /^(ya|y|yes|true|1|sudah|v|✓|✔)/i.test(s('sudah_fasilitas'));
-  for (const [k] of FEES) {
-    const raw = r['biaya_' + k];
-    if (raw != null && raw !== '') fees[k] = typeof raw === 'number' ? Math.round(raw) : num(raw);
+  if (getCellValue('sudah_fasilitas')) record.sudah_fasilitas = /^(ya|y|yes|true|1|sudah|v|✓|✔)/i.test(getCellValue('sudah_fasilitas'));
+  for (const [feeCategory] of STUDENT_FEE_CATEGORIES) {
+    const rawValue = rowData['biaya_' + feeCategory];
+    if (rawValue != null && rawValue !== '') feeAmounts[feeCategory] = typeof rawValue === 'number' ? Math.round(rawValue) : parseNumericAmount(rawValue);
   }
-  return { rec, fees, w };
+  return { record, feeAmounts, warnings };
 }
 
-/* Workbook → { rows, ignored } | { noName: true } | null (judul kolom tidak dikenali) */
-export function parseSheet(XLSX, wb) {
+/* Parse a workbook into imported rows, ignored headers, or a validation status. */
+export function parseStudentWorksheet(XLSX, wb) {
   const grid = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '', blankrows: false });
-  const hi = grid.findIndex(row => row.some(c => IMP_MAP[hkey(c)])); // baris judul = baris pertama yang berisi judul kolom dikenal
-  if (hi < 0) return null;
-  const cols = grid[hi].map(c => IMP_MAP[hkey(c)] || null);
-  if (!cols.includes('nama_lengkap')) return { noName: true };
-  const ignored = grid[hi].filter((c, i) => cell(c) && !cols[i]).map(cell);
+  const headerRowIndex = grid.findIndex(row => row.some(cellValue => STUDENT_IMPORT_FIELD_BY_HEADER[normalizeSpreadsheetHeader(cellValue)]));
+  if (headerRowIndex < 0) return null;
+  const columnFieldNames = grid[headerRowIndex].map(cellValue => STUDENT_IMPORT_FIELD_BY_HEADER[normalizeSpreadsheetHeader(cellValue)] || null);
+  if (!columnFieldNames.includes('nama_lengkap')) return { noName: true };
+  const ignored = grid[headerRowIndex]
+    .filter((headerValue, columnIndex) => getTrimmedCellText(headerValue) && !columnFieldNames[columnIndex])
+    .map(getTrimmedCellText);
   const rows = [];
-  grid.slice(hi + 1).forEach((row, i) => {
-    const r = {};
-    cols.forEach((k, j) => {
-      if (k && r[k] === undefined) r[k] = row[j] ?? '';
-    }); // kolom kembar: yang pertama dipakai
-    if (Object.values(r).some(v => cell(v))) rows.push({ rowNo: hi + i + 2, ...importRow(XLSX, r) });
+  grid.slice(headerRowIndex + 1).forEach((rowValues, rowIndex) => {
+    const rowData = {};
+    columnFieldNames.forEach((fieldName, columnIndex) => {
+      if (fieldName && rowData[fieldName] === undefined) rowData[fieldName] = rowValues[columnIndex] ?? '';
+    });
+    if (Object.values(rowData).some(cellValue => getTrimmedCellText(cellValue))) {
+      rows.push({ rowNo: headerRowIndex + rowIndex + 2, ...parseStudentRow(XLSX, rowData) });
+    }
   });
   return { rows, ignored };
 }
 
-/* Cocokkan baris dengan siswa yang sudah ada (berdasarkan No. Registrasi) */
-export function makePlan({ rows, ignored }, all) {
-  const reg = new Map(all.filter(s => cell(s.no_registrasi)).map(s => [norm(s.no_registrasi), s]));
-  const seen = new Set();
+/* Match imported rows to existing student records by registration number. */
+export function createStudentImportPlan({ rows, ignored }, existingStudents) {
+  const studentsByRegistrationNumber = new Map(
+    existingStudents
+      .filter(student => getTrimmedCellText(student.no_registrasi))
+      .map(student => [normalizeSearchText(student.no_registrasi), student]),
+  );
+  const seenRegistrationNumbers = new Set();
   const items = [];
   const skipped = [];
-  for (const x of rows) {
-    const key = x.rec.no_registrasi ? norm(x.rec.no_registrasi) : '';
-    if (!x.rec.nama_lengkap) {
-      skipped.push(`Baris ${x.rowNo}: nama lengkap kosong — dilewati`);
+  for (const importedRow of rows) {
+    const registrationNumber = importedRow.record.no_registrasi ? normalizeSearchText(importedRow.record.no_registrasi) : '';
+    if (!importedRow.record.nama_lengkap) {
+      skipped.push(`Baris ${importedRow.rowNo}: nama lengkap kosong — dilewati`);
       continue;
     }
-    if (key && seen.has(key)) {
-      skipped.push(`Baris ${x.rowNo}: No. Registrasi ${x.rec.no_registrasi} dobel di file — dilewati`);
+    if (registrationNumber && seenRegistrationNumbers.has(registrationNumber)) {
+      skipped.push(`Baris ${importedRow.rowNo}: No. Registrasi ${importedRow.record.no_registrasi} dobel di file — dilewati`);
       continue;
     }
-    if (key) seen.add(key);
-    items.push({ ...x, existing: key ? reg.get(key) || null : null });
+    if (registrationNumber) seenRegistrationNumbers.add(registrationNumber);
+    items.push({
+      ...importedRow,
+      existing: registrationNumber ? studentsByRegistrationNumber.get(registrationNumber) || null : null,
+    });
   }
   return { items, skipped, ignored };
 }
 
-export const blankStudent = () => ({
-  ...Object.fromEntries(TEXT.map(n => [n, ''])),
+export const createBlankStudentRecord = () => ({
+  ...Object.fromEntries(STUDENT_TEXT_FIELDS.map(fieldName => [fieldName, ''])),
   nomor_ponsel: null,
   nomor_ponsel_ayah: null,
   nomor_ponsel_ibu: null,
@@ -257,11 +283,16 @@ export const blankStudent = () => ({
   berat_badan: null,
 });
 
-/* biaya yang tidak ada di file tetap memakai nilai lama */
-export function mergeFees(fees, old) {
-  const out = {};
-  const b = old?.rincian_biaya || {};
-  FEES.forEach(([k]) => (out[k] = { jumlah: fees[k] ?? b[k]?.jumlah ?? 0, keterangan: b[k]?.keterangan || '' }));
-  out.total = FEES.reduce((a, [k]) => a + out[k].jumlah, 0);
-  return out;
+/* Preserve existing fee amounts and notes for categories omitted from the import. */
+export function mergeImportedStudentFees(importedFees, existingStudent) {
+  const mergedFeeDetails = {};
+  const existingFeeDetails = existingStudent?.rincian_biaya || {};
+  STUDENT_FEE_CATEGORIES.forEach(([feeCategory]) => {
+    mergedFeeDetails[feeCategory] = {
+      jumlah: importedFees[feeCategory] ?? existingFeeDetails[feeCategory]?.jumlah ?? 0,
+      keterangan: existingFeeDetails[feeCategory]?.keterangan || '',
+    };
+  });
+  mergedFeeDetails.total = STUDENT_FEE_CATEGORIES.reduce((total, [feeCategory]) => total + mergedFeeDetails[feeCategory].jumlah, 0);
+  return mergedFeeDetails;
 }

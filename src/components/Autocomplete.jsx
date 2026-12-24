@@ -1,15 +1,14 @@
 'use client';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 
-/* Input teks dengan saran di bawahnya; teks bebas tetap boleh.
-   getList() mengembalikan array string. Mengetik "SMA " cocok dengan semua nama yang punya kata
-   berawalan "sma" (SMAN 1 JAMBI, SMA XAVERIUS 1 JAMBI, ...). Beberapa kata harus muncul berurutan.
-   Urutan seri mengikuti urutan list yang diberikan, jadi taruh nama yang paling umum di depan. */
+/* Text input with suggestions; arbitrary text is still allowed.
+   getList() returns an array of strings. Typing "SMA " matches names with a word beginning
+   with "sma". Multiple terms must match words in order; ties follow the provided list order. */
 
 const words = t => t.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 function rank(name, tokens) {
-  // makin kecil makin bagus; null = tidak cocok
+  // Lower scores rank first; null indicates no match.
   const w = words(name);
   const hit = new Map();
   let score = 0;
@@ -60,7 +59,7 @@ export default function Autocomplete({ value, onChange, getList, max = 50, ...in
     const found = getList()
       .map((n, i) => [n, rank(n, tokens), i])
       .filter(x => x[1])
-      .sort((a, b) => a[1].score - b[1].score || a[2] - b[2]) // kata cocok lebih awal dulu, lalu urutan list
+      .sort((firstMatch, secondMatch) => firstMatch[1].score - secondMatch[1].score || firstMatch[2] - secondMatch[2])
       .slice(0, max);
     if (!found.length || (found.length === 1 && found[0][0].toLowerCase() === text.toLowerCase())) return [];
     return found;
@@ -105,7 +104,7 @@ export default function Autocomplete({ value, onChange, getList, max = 50, ...in
       pick(cur);
     } else if (e.key === 'Escape' && open) {
       e.preventDefault();
-      e.stopPropagation(); // tutup daftar saja, jangan menutup drawer
+      e.stopPropagation(); // Close only the suggestion list, not the surrounding drawer.
       close();
     }
   }

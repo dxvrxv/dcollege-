@@ -3,16 +3,16 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Icon from './Icon';
-import { db } from '@/lib/shared/supabase';
-import { NAV, isActive } from '@/lib/shared/constants';
-import { getTheme, setTheme } from '@/lib/shared/theme';
+import { supabaseClient } from '@/lib/shared/supabase';
+import { NAVIGATION_ITEMS, isNavigationItemActive } from '@/lib/shared/constants';
+import { getCurrentTheme, applyTheme } from '@/lib/shared/theme';
 import { APP_CONFIG } from '@/lib/shared/app-config';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { Button } from '@/components/ui/Button';
 
-/* Sidebar + top bar mobile + auth guard. Tanpa sesi login, isi halaman tidak ditampilkan.
-   Keamanan data tetap bertumpu pada RLS di Supabase (supabase/security.sql). */
+/* Shared sidebar, mobile top bar, and auth guard. Protected page content requires a session.
+   Supabase row-level security remains responsible for protecting database access. */
 export default function AppShell({ children }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -27,12 +27,12 @@ export default function AppShell({ children }) {
 
   useEffect(() => {
     let alive = true;
-    db.auth.getSession().then(({ data }) => {
+    supabaseClient.auth.getSession().then(({ data }) => {
       if (!alive) return;
       if (!data.session) router.replace('/login?next=' + encodeURIComponent(window.location.pathname + window.location.search));
       else setReady(true);
     });
-    const { data: sub } = db.auth.onAuthStateChange(ev => {
+    const { data: sub } = supabaseClient.auth.onAuthStateChange(ev => {
       if (ev === 'SIGNED_OUT') router.replace('/login');
     });
     return () => {
@@ -41,19 +41,19 @@ export default function AppShell({ children }) {
     };
   }, [router]);
 
-  useEffect(() => setThemeState(getTheme()), []);
+  useEffect(() => setThemeState(getCurrentTheme()), []);
   useEffect(() => {
-    const dataNav = NAV.find(item => item.id === 'data');
+    const dataNav = NAVIGATION_ITEMS.find(item => item.id === 'data');
     const inDataSection = dataNav?.children.some(child => pathname === child.href || pathname.startsWith(child.href + '/'));
     const next = !!inDataSection;
     setDataPreference(next ? 'open' : 'closed');
-    const absensiNav = NAV.find(item => item.id === 'absensi');
+    const absensiNav = NAVIGATION_ITEMS.find(item => item.id === 'absensi');
     const inAbsensiSection = absensiNav?.children.some(child => pathname === child.href || pathname.startsWith(child.href + '/'));
     const nextAbsensi = !!inAbsensiSection;
     setAttendancePreference(nextAbsensi ? 'open' : 'closed');
   }, [pathname, setAttendancePreference, setDataPreference]);
 
-  // menu mobile: tutup saat pindah halaman; kelas nav-open dipakai CSS pada <body>
+  // Close the mobile menu after navigation; the nav-open body class controls its CSS.
   useEffect(() => setNavOpen(false), [pathname]);
   useEffect(() => {
     if (!isMobile) setNavOpen(false);
@@ -67,9 +67,9 @@ export default function AppShell({ children }) {
 
   const light = theme === 'light';
   const themeLabel = light ? 'Beralih ke mode gelap' : 'Beralih ke mode terang';
-  const flip = () => setThemeState(setTheme(light ? 'dark' : 'light'));
+  const flip = () => setThemeState(applyTheme(light ? 'dark' : 'light'));
   const logout = async () => {
-    await db.auth.signOut();
+    await supabaseClient.auth.signOut();
     router.replace('/login');
   };
 
@@ -79,7 +79,7 @@ export default function AppShell({ children }) {
         <Button variant="ghost" size="icon" className="icon-btn" aria-label="Buka menu" onClick={() => setNavOpen(true)}>
           <Icon name="menu" size={20} />
         </Button>
-        {APP_CONFIG.shortName}
+        {APP_CONFIG.applicationShortName}
         <Button variant="ghost" size="icon" className="icon-btn" title={themeLabel} aria-label={themeLabel} onClick={flip}>
           <Icon name={light ? 'moon' : 'sun'} size={20} />
         </Button>
@@ -89,11 +89,11 @@ export default function AppShell({ children }) {
         <Link className="brand" href="/">
           <span className="logo">D</span>
           <span>
-            {APP_CONFIG.name}<small>Admin</small>
+            {APP_CONFIG.applicationName}<small>Admin</small>
           </span>
         </Link>
         <nav>
-          {NAV.map(n => {
+          {NAVIGATION_ITEMS.map(n => {
             if (!n.href)
               return (
                 <a key={n.id} className="nav soon" aria-disabled="true">
@@ -102,7 +102,7 @@ export default function AppShell({ children }) {
                   <em>Segera</em>
                 </a>
               );
-            const on = isActive(n, pathname);
+            const on = isNavigationItemActive(n, pathname);
             return (
               <div key={n.id} className="nav-group">
                 {n.children ? (

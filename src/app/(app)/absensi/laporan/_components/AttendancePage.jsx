@@ -2,36 +2,36 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Icon from '@/components/Icon';
-import { db, fetchAll } from '@/lib/shared/supabase';
-import { IN_LABEL, OUT_LABEL, ROLE_LABEL, addDays, durasi, exportAbsensi, fmtDay, hhmm, shiftRange, todayStr } from '@/lib/attendance';
-import { toast } from '@/lib/shared/feedback';
+import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
+import { CHECK_IN_STATUS_LABELS, CHECK_OUT_STATUS_LABELS, ROLE_LABELS, addDaysToDate, formatAttendanceDuration, exportAttendanceXlsx, formatAttendanceDate, formatAttendanceTime, formatShiftTimeRange, getTodayDateString } from '@/lib/attendance';
+import { showToast } from '@/lib/shared/feedback';
 
 const SELECT =
   'id,user_id,shift_id,date,checkin_at,checkin_status,checkout_at,checkout_status,users(id,nama,role,rfid_uid),shifts(id,nama_shift,start_time,end_time)';
 const ROLES = [['all', 'Semua'], ['siswa', 'Pelajar'], ['pengajar', 'Pengajar'], ['karyawan', 'Karyawan']];
-const POLL_MS = 15_000; // muat ulang otomatis saat melihat hari ini
+const POLL_MS = 15_000; // Refresh automatically while viewing today's attendance.
 
 const pillIn = s => (s === 'late' ? 'pill warn' : 'pill ok');
 const pillOut = s => (s === 'late' ? 'pill warn' : 'pill ok');
 const lastActivity = r => new Date(r.checkout_at || r.checkin_at || 0).getTime();
 
-export default function AbsensiPage() {
+export default function AttendancePage() {
   const searchParams = useSearchParams();
-  const [date, setDate] = useState(''); // diisi setelah mount agar tidak beda dengan hasil server
+  const [date, setDate] = useState(''); // Set after mount to avoid a server/client date mismatch.
   const [records, setRecords] = useState([]);
   const [people, setPeople] = useState([]);
   const [shifts, setShifts] = useState([]);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [refreshing, setRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState(null);
-  const [tab, setTab] = useState('hadir'); // hadir | belum
+  const [tab, setTab] = useState('hadir'); // 'hadir' or 'belum'
   const [role, setRole] = useState('all');
   const [shift, setShift] = useState('all');
   const [qInput, setQInput] = useState('');
   const [q, setQ] = useState('');
   const seq = useRef(0);
 
-  useEffect(() => setDate(todayStr()), []);
+  useEffect(() => setDate(getTodayDateString()), []);
   useEffect(() => {
     const roleParam = searchParams.get('role');
     if (['siswa', 'pengajar', 'karyawan'].includes(roleParam)) setRole(roleParam);
@@ -47,15 +47,15 @@ export default function AbsensiPage() {
       const id = ++seq.current;
       if (!silent) setRefreshing(true);
       const [att, usr, shf] = await Promise.all([
-        fetchAll(() => db.from('attendances').select(SELECT).eq('date', date).order('checkin_at', { ascending: false }).order('id')),
-        fetchAll(() => db.from('users').select('id,nama,role,rfid_uid').eq('active', true).order('nama').order('id')),
-        db.from('shifts').select('id,nama_shift,start_time,end_time').order('start_time'),
+        fetchAllRows(() => supabaseClient.from('attendances').select(SELECT).eq('date', date).order('checkin_at', { ascending: false }).order('id')),
+        fetchAllRows(() => supabaseClient.from('users').select('id,nama,role,rfid_uid').eq('active', true).order('nama').order('id')),
+        supabaseClient.from('shifts').select('id,nama_shift,start_time,end_time').order('start_time'),
       ]);
-      if (id !== seq.current) return; // ada permintaan yang lebih baru
+      if (id !== seq.current) return; // A newer request has already started.
       setRefreshing(false);
       const err = att.error || usr.error || shf.error;
       if (err) {
-        if (!silent) toast('Gagal memuat absensi: ' + err.message, 'err');
+        if (!silent) showToast('Gagal memuat absensi: ' + err.message, 'err');
         setStatus(s => (s === 'ready' ? s : 'error'));
         return;
       }
@@ -72,7 +72,7 @@ export default function AbsensiPage() {
   }, [load]);
 
   useEffect(() => {
-    if (!date || date !== todayStr()) return;
+    if (!date || date !== getTodayDateString()) return;
     const t = setInterval(() => {
       if (!document.hidden) load(true);
     }, POLL_MS);
@@ -96,7 +96,7 @@ export default function AbsensiPage() {
     };
   }, [records, people, role, shift, q]);
 
-  const isToday = date === todayStr();
+  const isToday = date === getTodayDateString();
   const empty = status === 'ready' && !records.length && !people.length && !shifts.length;
   const reset = () => {
     setQInput('');
@@ -112,13 +112,13 @@ export default function AbsensiPage() {
         <div>
           <h1>Laporan Absensi</h1>
           <p className="muted">
-            {date ? fmtDay(date) : '…'}
-            {updatedAt ? ` · diperbarui ${hhmm(updatedAt.toISOString())}` : ''}
+            {date ? formatAttendanceDate(date) : '…'}
+            {updatedAt ? ` · diperbarui ${formatAttendanceTime(updatedAt.toISOString())}` : ''}
           </p>
         </div>
         <div className="row">
           <button type="button" className="icon-btn" aria-label="Muat ulang" disabled={refreshing} onClick={() => load()}><Icon name="refresh" /></button>
-          <button type="button" className="btn ghost" onClick={() => exportAbsensi(d.rows, date)}><Icon name="down" />Unduh Excel</button>
+          <button type="button" className="btn ghost" onClick={() => exportAttendanceXlsx(d.rows, date)}><Icon name="down" />Unduh Excel</button>
         </div>
       </div>
 
@@ -136,10 +136,10 @@ export default function AbsensiPage() {
 
       <div className="toolbar">
         <div className="att-date">
-          <button type="button" className="icon-btn" aria-label="Hari sebelumnya" disabled={!date} onClick={() => setDate(addDays(date, -1))}><Icon name="left" /></button>
+          <button type="button" className="icon-btn" aria-label="Hari sebelumnya" disabled={!date} onClick={() => setDate(addDaysToDate(date, -1))}><Icon name="left" /></button>
           <input type="date" aria-label="Tanggal" value={date} onChange={e => e.target.value && setDate(e.target.value)} />
-          <button type="button" className="icon-btn" aria-label="Hari berikutnya" disabled={!date || isToday} onClick={() => setDate(addDays(date, 1))}><Icon name="right" /></button>
-          {!isToday && <button type="button" className="btn ghost" onClick={() => setDate(todayStr())}>Hari ini</button>}
+          <button type="button" className="icon-btn" aria-label="Hari berikutnya" disabled={!date || isToday} onClick={() => setDate(addDaysToDate(date, 1))}><Icon name="right" /></button>
+          {!isToday && <button type="button" className="btn ghost" onClick={() => setDate(getTodayDateString())}>Hari ini</button>}
         </div>
         <div className="search">
           <Icon name="search" />
@@ -161,7 +161,7 @@ export default function AbsensiPage() {
           <select className="att-shift" aria-label="Shift" value={shift} onChange={e => setShift(e.target.value)}>
             <option value="all">Semua shift</option>
             {shifts.map(s => (
-              <option key={s.id} value={s.id}>{s.nama_shift} ({shiftRange(s)})</option>
+              <option key={s.id} value={s.id}>{s.nama_shift} ({formatShiftTimeRange(s)})</option>
             ))}
           </select>
         )}
@@ -186,28 +186,28 @@ export default function AbsensiPage() {
                       <b>{r.users?.nama || '-'}</b>
                       <small>{r.users?.rfid_uid || ''}</small>
                     </td>
-                    <td className="c-kelas">{r.users?.role ? <span className="pill">{ROLE_LABEL[r.users.role] || r.users.role}</span> : '-'}</td>
+                    <td className="c-kelas">{r.users?.role ? <span className="pill">{ROLE_LABELS[r.users.role] || r.users.role}</span> : '-'}</td>
                     <td className="c-nk">
                       {r.shifts?.nama_shift || '-'}
-                      <small>{shiftRange(r.shifts)}</small>
+                      <small>{formatShiftTimeRange(r.shifts)}</small>
                     </td>
                     <td className="c-prog">
                       <span className="lbl">Masuk </span>
-                      <b className="tm">{hhmm(r.checkin_at) || '-'}</b>
-                      {r.checkin_status && <span className={pillIn(r.checkin_status)}>{IN_LABEL[r.checkin_status]}</span>}
+                      <b className="tm">{formatAttendanceTime(r.checkin_at) || '-'}</b>
+                      {r.checkin_status && <span className={pillIn(r.checkin_status)}>{CHECK_IN_STATUS_LABELS[r.checkin_status]}</span>}
                     </td>
                     <td className="c-prog">
                       <span className="lbl">Pulang </span>
                       {r.checkout_at ? (
                         <>
-                          <b className="tm">{hhmm(r.checkout_at)}</b>
-                          {r.checkout_status && <span className={pillOut(r.checkout_status)}>{OUT_LABEL[r.checkout_status]}</span>}
+                          <b className="tm">{formatAttendanceTime(r.checkout_at)}</b>
+                          {r.checkout_status && <span className={pillOut(r.checkout_status)}>{CHECK_OUT_STATUS_LABELS[r.checkout_status]}</span>}
                         </>
                       ) : (
                         <span className="muted">Belum pulang</span>
                       )}
                     </td>
-                    <td className="c-nk">{durasi(r.checkin_at, r.checkout_at) || '-'}</td>
+                    <td className="c-nk">{formatAttendanceDuration(r.checkin_at, r.checkout_at) || '-'}</td>
                   </tr>
                 ))
               ) : (
@@ -237,7 +237,7 @@ export default function AbsensiPage() {
                 d.absent.map(p => (
                   <tr key={p.id} data-id={p.id}>
                     <td className="c-name"><b>{p.nama}</b></td>
-                    <td className="c-kelas"><span className="pill">{ROLE_LABEL[p.role] || p.role}</span></td>
+                    <td className="c-kelas"><span className="pill">{ROLE_LABELS[p.role] || p.role}</span></td>
                     <td className="c-nk"><small>{p.rfid_uid}</small></td>
                   </tr>
                 ))

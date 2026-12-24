@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { TABLE } from '@/lib/shared/constants';
+import { STUDENT_TABLE } from '@/lib/shared/constants';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,7 +33,7 @@ async function ensurePerson(supabase, role, personId) {
 
   if (role === 'siswa') {
     const { data: student, error: studentError } = await supabase
-      .from(TABLE)
+      .from(STUDENT_TABLE)
       .select('id,nama_lengkap')
       .is('deleted_at', null)
       .eq('id', String(personId))

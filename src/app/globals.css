@@ -205,7 +205,7 @@ button.nav{width:100%;border:0;background:none;font:inherit;text-align:left;curs
 .dash-attendance-times span,.dash-attendance-times small{display:block}
 .dash-attendance-times span{white-space:nowrap}
 
-/* ---- Filter popup + rencana tes rows ---- */
+/* ---- Filter popup + admission test plan rows ---- */
 #fOpen b,.fs h4 b{background:var(--inv);color:var(--on-inv);border-radius:99px;font-size:11px;min-width:18px;padding:1px 6px;text-align:center;font-weight:600}
 dialog.fdlg{width:min(760px,94vw);max-height:88dvh;padding:0;display:none;flex-direction:column;overflow:hidden}
 dialog.fdlg[open]{display:flex}
@@ -318,7 +318,7 @@ dialog.idlg[open]{display:flex}
 .warn{margin:0;padding-left:18px;max-height:140px;overflow:auto;font-size:12px;color:var(--mu)}
 @media(max-width:520px){.if .btn{flex:1}}
 
-/* ---- Login (dulu inline <style> di login.html) ---- */
+/* ---- Login ---- */
 .login{grid-column:1/-1;display:grid;place-items:center;min-height:100dvh;padding:16px}
 .lg-card{width:100%;max-width:380px;display:grid;gap:14px;padding:28px}
 .lg-card label{display:grid;gap:6px;font-size:13px}

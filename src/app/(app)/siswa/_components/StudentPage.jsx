@@ -3,20 +3,20 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import FilterDialog from './FilterDialog';
 import ImportDialog from './ImportDialog';
-import SiswaDetail from './SiswaDetail';
-import SiswaForm from './SiswaForm';
-import { db, fetchAll } from '@/lib/shared/supabase';
-import { KELAS, TABLE, hasDraft } from '@/lib/shared/constants';
-import { collator, fmtDate, kelasOf, norm, tel } from '@/lib/shared/format';
-import { exportXlsx } from '@/lib/students/excel';
-import { SEKOLAH_JAMBI } from '@/lib/schools/jambi';
-import { PAGE } from '@/lib/students/config';
-import { emptyFilters, fCount, passes } from '@/lib/students/filters';
-import { toast } from '@/lib/shared/feedback';
+import StudentDetail from './StudentDetail';
+import StudentForm from './StudentForm';
+import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
+import { GRADE_LEVELS, STUDENT_TABLE, hasStudentDraft } from '@/lib/shared/constants';
+import { indonesianCollator, formatDate, getStudentGradeLevel, normalizeSearchText, ensurePhoneNumberLeadingZero } from '@/lib/shared/format';
+import { exportStudentRowsToXlsx } from '@/lib/students/excel';
+import { JAMBI_SCHOOL_NAMES } from '@/lib/schools/jambi';
+import { STUDENT_PAGE_SIZE } from '@/lib/students/config';
+import { createEmptyStudentFilters, countActiveStudentFilters, studentMatchesFilters } from '@/lib/students/filters';
+import { showToast } from '@/lib/shared/feedback';
 
 const COLS = [['nama_lengkap', 'Pelajar'], ['kelas', 'Tingkat Kelas'], ['nama_kelas', 'Nama Kelas'], ['pilihan_program_bimbel', 'Program'], ['tanggal_pendaftaran', 'Terdaftar']];
 
-export default function SiswaPage() {
+export default function StudentPage() {
   const [all, setAll] = useState([]);
   const [rfidByStudent, setRfidByStudent] = useState({});
   const [rfidLoadError, setRfidLoadError] = useState(false);
@@ -25,11 +25,11 @@ export default function SiswaPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [qInput, setQInput] = useState('');
   const [q, setQ] = useState('');
-  const [filters, setFilters] = useState(emptyFilters);
+  const [filters, setFilters] = useState(createEmptyStudentFilters);
   const [sort, setSort] = useState({ k: '', d: 1 });
-  const [limit, setLimit] = useState(PAGE);
+  const [limit, setLimit] = useState(STUDENT_PAGE_SIZE);
   const [viewId, setViewId] = useState(null);
-  const [editing, setEditing] = useState(null); // null | 'new' | objek siswa
+  const [editing, setEditing] = useState(null); // null, 'new', or a student record
   const [filterOpen, setFilterOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [draftFlag, setDraftFlag] = useState(false);
@@ -37,12 +37,12 @@ export default function SiswaPage() {
   const load = useCallback(async () => {
     setRefreshing(true);
     const [students, cards] = await Promise.all([
-      fetchAll(() => db.from(TABLE).select('*').is('deleted_at', null).order('id', { ascending: false })),
-      fetchAll(() => db.from('users').select('student_id,rfid_uid,active').eq('role', 'siswa').not('student_id', 'is', null)),
+      fetchAllRows(() => supabaseClient.from(STUDENT_TABLE).select('*').is('deleted_at', null).order('id', { ascending: false })),
+      fetchAllRows(() => supabaseClient.from('users').select('student_id,rfid_uid,active').eq('role', 'siswa').not('student_id', 'is', null)),
     ]);
     setRefreshing(false);
     if (students.error) {
-      toast('Gagal memuat data: ' + students.error.message, 'err');
+      showToast('Gagal memuat data: ' + students.error.message, 'err');
       setStatus('error');
       return null;
     }
@@ -50,7 +50,7 @@ export default function SiswaPage() {
     if (cards.error) {
       setRfidByStudent({});
       setRfidLoadError(true);
-      toast('Gagal memuat data kartu pelajar: ' + cards.error.message, 'err');
+      showToast('Gagal memuat data kartu pelajar: ' + cards.error.message, 'err');
     } else {
       setRfidLoadError(false);
       setRfidByStudent(Object.fromEntries((cards.data || []).map(card => [String(card.student_id), card])));
@@ -60,10 +60,10 @@ export default function SiswaPage() {
     return students.data || [];
   }, []);
 
-  /* Mulai: muat data, lalu dukung ?new=1 dan ?id=123 (tautan dari dashboard) */
+  /* Load student data and support ?new=1 and ?id=123 links from the dashboard. */
   useEffect(() => {
     let alive = true;
-    setDraftFlag(hasDraft());
+    setDraftFlag(hasStudentDraft());
     load().then(data => {
       if (!alive || !data) return;
       const sp = new URLSearchParams(window.location.search);
@@ -86,25 +86,25 @@ export default function SiswaPage() {
     const ql = q.trim().toLowerCase();
     const r = all.filter(
       s =>
-        passes(s, filters) &&
-        (!ql || [s.nama_lengkap, s.no_registrasi, s.nama_panggilan, s.asal_sekolah, s.nama_kelas, s.nama_ayah, s.nama_ibu, s.instagram, tel(s.nomor_ponsel)].join(' ').toLowerCase().includes(ql)),
+        studentMatchesFilters(s, filters) &&
+        (!ql || [s.nama_lengkap, s.no_registrasi, s.nama_panggilan, s.asal_sekolah, s.nama_kelas, s.nama_ayah, s.nama_ibu, s.instagram, ensurePhoneNumberLeadingZero(s.nomor_ponsel)].join(' ').toLowerCase().includes(ql)),
     );
     if (sort.k) {
-      const g = s => (sort.k === 'kelas' ? KELAS.indexOf(kelasOf(s)) : String(s[sort.k] ?? '').toLowerCase());
-      r.sort((a, b) => (typeof g(a) === 'number' ? g(a) - g(b) : collator.compare(g(a), g(b))) * sort.d);
+      const g = s => (sort.k === 'kelas' ? GRADE_LEVELS.indexOf(getStudentGradeLevel(s)) : String(s[sort.k] ?? '').toLowerCase());
+      r.sort((a, b) => (typeof g(a) === 'number' ? g(a) - g(b) : indonesianCollator.compare(g(a), g(b))) * sort.d);
     }
     return r;
   }, [all, q, filters, sort]);
 
-  useEffect(() => setLimit(PAGE), [rows]);
+  useEffect(() => setLimit(STUDENT_PAGE_SIZE), [rows]);
 
-  /* Saran autocomplete: daftar bawaan Jambi + semua nama yang sudah pernah diisi di data siswa */
+  /* Suggestions combine the Jambi defaults with school names already used by students. */
   const schools = useMemo(() => {
     const seen = new Set();
     const out = [];
-    for (const n of [...SEKOLAH_JAMBI, ...all.map(s => s.asal_sekolah)]) {
+    for (const n of [...JAMBI_SCHOOL_NAMES, ...all.map(s => s.asal_sekolah)]) {
       const t = String(n ?? '').trim();
-      const k = norm(t);
+      const k = normalizeSearchText(t);
       if (t && !seen.has(k)) {
         seen.add(k);
         out.push(t);
@@ -112,23 +112,26 @@ export default function SiswaPage() {
     }
     return out;
   }, [all]);
-  const kelasNames = useMemo(() => [...new Set(all.map(s => (s.nama_kelas || '').trim()).filter(Boolean))].sort(collator.compare), [all]);
+  const classNameSuggestions = useMemo(
+    () => [...new Set(all.map(student => (student.nama_kelas || '').trim()).filter(Boolean))].sort(indonesianCollator.compare),
+    [all],
+  );
 
   const viewed = viewId != null ? all.find(x => String(x.id) === String(viewId)) : null;
   useEffect(() => {
-    if (viewId != null && loaded && !viewed) setViewId(null); // data yang sedang dilihat sudah tidak ada
+    if (viewId != null && loaded && !viewed) setViewId(null); // The viewed student is no longer in the list.
   }, [viewId, loaded, viewed]);
 
-  const active = qInput || fCount(filters);
-  const nFilter = fCount(filters);
+  const active = qInput || countActiveStudentFilters(filters);
+  const nFilter = countActiveStudentFilters(filters);
   const reset = () => {
     setQInput('');
     setQ('');
-    setFilters(emptyFilters());
+    setFilters(createEmptyStudentFilters());
   };
   const onSort = k => setSort(s => ({ k, d: s.k === k ? -s.d : 1 }));
 
-  /* Tutup form tanpa menyimpan: edit → kembali ke tampilan detail; draf tambah siswa tetap tersimpan */
+  /* Closing without saving returns edits to the detail view and keeps new-student drafts. */
   const closeForm = () => {
     const s = editing;
     setEditing(null);
@@ -150,7 +153,7 @@ export default function SiswaPage() {
         <div className="row">
           <button type="button" className="icon-btn" aria-label="Muat ulang" disabled={refreshing} onClick={load}><Icon name="refresh" /></button>
           <button type="button" className="btn ghost" onClick={() => setImportOpen(true)}><Icon name="up" />Impor Excel</button>
-          <button type="button" className="btn ghost" onClick={() => exportXlsx(rows)}><Icon name="down" />Unduh Excel</button>
+          <button type="button" className="btn ghost" onClick={() => exportStudentRowsToXlsx(rows)}><Icon name="down" />Unduh Excel</button>
           <button type="button" className="btn" data-draft={draftFlag ? '' : undefined} onClick={() => setEditing('new')}><Icon name="plus" />Tambah pelajar</button>
         </div>
       </div>
@@ -184,8 +187,8 @@ export default function SiswaPage() {
               <tr><td colSpan={7} className="empty">Memuat data…</td></tr>
             ) : rows.length ? (
               rows.slice(0, limit).map(s => {
-                const hp = tel(s.nomor_ponsel || s.nomor_ponsel_ayah || s.nomor_ponsel_ibu);
-                const k = kelasOf(s);
+                const hp = ensurePhoneNumberLeadingZero(s.nomor_ponsel || s.nomor_ponsel_ayah || s.nomor_ponsel_ibu);
+                const k = getStudentGradeLevel(s);
                 const open = () => setViewId(s.id);
                 return (
                   <tr key={s.id} data-id={s.id} tabIndex={0} onClick={e => !e.target.closest('a') && open()} onKeyDown={e => e.key === 'Enter' && e.target === e.currentTarget && open()}>
@@ -196,7 +199,7 @@ export default function SiswaPage() {
                     <td className="c-kelas">{k ? <span className="pill">{k}</span> : '-'}</td>
                     <td className="c-nk">{s.nama_kelas || '-'}</td>
                     <td className="c-prog">{s.pilihan_program_bimbel || '-'}</td>
-                    <td className="c-date">{fmtDate(s.tanggal_pendaftaran)}</td>
+                    <td className="c-date">{formatDate(s.tanggal_pendaftaran)}</td>
                     <td>{rfidLoadError ? <span className="muted">Tidak dapat dimuat</span> : rfidByStudent[String(s.id)]?.rfid_uid ? <><small>{rfidByStudent[String(s.id)].rfid_uid}</small><small className={rfidByStudent[String(s.id)].active ? 'pill ok' : 'pill bad'}>{rfidByStudent[String(s.id)].active ? 'Aktif' : 'Nonaktif'}</small></> : <span className="muted">Belum terdaftar</span>}</td>
                     <td className="c-act">
                       {hp ? (
@@ -217,13 +220,13 @@ export default function SiswaPage() {
         </table>
       </div>
       {rows.length > limit && (
-        <button type="button" className="btn ghost more" onClick={() => setLimit(l => l + PAGE)}>Tampilkan {Math.min(PAGE, rows.length - limit)} lagi</button>
+        <button type="button" className="btn ghost more" onClick={() => setLimit(l => l + STUDENT_PAGE_SIZE)}>Tampilkan {Math.min(STUDENT_PAGE_SIZE, rows.length - limit)} lagi</button>
       )}
 
       {viewed && !editing && (
-        <SiswaDetail
+        <StudentDetail
           key={viewed.id}
-          s={viewed}
+          studentRecord={viewed}
           rfid={rfidByStudent[String(viewed.id)] || null}
           rfidLoadError={rfidLoadError}
           onClose={() => setViewId(null)}
@@ -238,18 +241,18 @@ export default function SiswaPage() {
         />
       )}
       {editing && (
-        <SiswaForm
+        <StudentForm
           key={editing === 'new' ? 'new' : editing.id}
           student={editing === 'new' ? null : editing}
           schools={schools}
-          kelasNames={kelasNames}
+          classNameSuggestions={classNameSuggestions}
           onClose={closeForm}
           onSaved={saved}
-          onDraftChange={() => setDraftFlag(hasDraft())}
+          onDraftChange={() => setDraftFlag(hasStudentDraft())}
         />
       )}
       {filterOpen && <FilterDialog filters={filters} setFilters={setFilters} all={all} count={rows.length} onClose={() => setFilterOpen(false)} />}
-      {importOpen && <ImportDialog all={all} onClose={() => setImportOpen(false)} onDone={load} />}
+      {importOpen && <ImportDialog existingStudents={all} onClose={() => setImportOpen(false)} onDone={load} />}
     </>
   );
 }

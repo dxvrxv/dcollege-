@@ -1,9 +1,9 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
-import { db, fetchAll } from '@/lib/shared/supabase';
-import { ROLE_LABEL } from '@/lib/attendance';
-import { ask, toast } from '@/lib/shared/feedback';
+import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
+import { ROLE_LABELS } from '@/lib/attendance';
+import { requestConfirmation, showToast } from '@/lib/shared/feedback';
 import Dialog from '@/components/ui/Dialog';
 
 function normalizeUid(value) {
@@ -22,8 +22,8 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
 
   const load = useCallback(async () => {
     setRefreshing(true);
-    const { data, error } = await fetchAll(() =>
-      db
+    const { data, error } = await fetchAllRows(() =>
+      supabaseClient
         .from('users')
         .select('id,nama,role,rfid_uid,active')
         .not('rfid_uid', 'is', null)
@@ -34,7 +34,7 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
     setRefreshing(false);
     if (error) {
       setStatus('error');
-      toast('Gagal memuat kartu RFID: ' + error.message, 'err');
+      showToast('Gagal memuat kartu RFID: ' + error.message, 'err');
       return;
     }
     setCards(data || []);
@@ -53,34 +53,34 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
   async function saveCard(card) {
     const uid = normalizeUid(uidDraft);
     if (!/^(?:[0-9A-F]{2}){2,16}$/.test(uid)) {
-      toast('UID harus berupa 4–32 digit heksadesimal.', 'err');
+      showToast('UID harus berupa 4–32 digit heksadesimal.', 'err');
       return;
     }
-    if (card.active && !activeDraft && !(await ask(`Nonaktifkan kartu ${card.rfid_uid} untuk ${card.nama}? Pengguna ini tidak dapat melakukan absensi sampai diaktifkan kembali.`))) return;
+    if (card.active && !activeDraft && !(await requestConfirmation(`Nonaktifkan kartu ${card.rfid_uid} untuk ${card.nama}? Pengguna ini tidak dapat melakukan absensi sampai diaktifkan kembali.`))) return;
     setBusyId(card.id);
-    const { error } = await db.from('users').update({ rfid_uid: uid, active: activeDraft }).eq('id', card.id);
+    const { error } = await supabaseClient.from('users').update({ rfid_uid: uid, active: activeDraft }).eq('id', card.id);
     setBusyId(null);
     if (error) {
-      toast(error.code === '23505' ? 'UID kartu sudah dipakai orang lain.' : error.message, 'err');
+      showToast(error.code === '23505' ? 'UID kartu sudah dipakai orang lain.' : error.message, 'err');
       return;
     }
     setSelected(null);
     setEditingCard(false);
-    toast('Data kartu diperbarui');
+    showToast('Data kartu diperbarui');
     await load();
     onChanged?.();
   }
 
   async function removeUid(card) {
-    if (!(await ask(`Hapus UID kartu ${card.rfid_uid} dari ${card.nama}? Data orang dan riwayat absensi tetap disimpan.`))) return;
+    if (!(await requestConfirmation(`Hapus UID kartu ${card.rfid_uid} dari ${card.nama}? Data orang dan riwayat absensi tetap disimpan.`))) return;
     setBusyId(card.id);
-    const { error } = await db.from('users').update({ rfid_uid: null }).eq('id', card.id);
+    const { error } = await supabaseClient.from('users').update({ rfid_uid: null }).eq('id', card.id);
     setBusyId(null);
     if (error) {
-      toast(error.message, 'err');
+      showToast(error.message, 'err');
       return;
     }
-    toast('UID kartu dilepas');
+    showToast('UID kartu dilepas');
     setSelected(null);
     setEditingCard(false);
     await load();
@@ -127,7 +127,7 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
                     }}
                   >
                     <td className="c-name"><b>{card.nama || '-'}</b></td>
-                    <td className="c-kelas"><span className="pill">{ROLE_LABEL[card.role] || card.role || '-'}</span></td>
+                    <td className="c-kelas"><span className="pill">{ROLE_LABELS[card.role] || card.role || '-'}</span></td>
                     <td className="rfid-card-uid"><small>{card.rfid_uid}</small></td>
                     <td className="c-kelas"><span className={card.active ? 'pill ok' : 'pill bad'}>{card.active ? 'Aktif' : 'Nonaktif'}</span></td>
                   </tr>
@@ -155,7 +155,7 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
                 <span className="av lg">{(selected.nama || '?').trim().slice(0, 1).toUpperCase()}</span>
                 <div>
                   <h2>{selected.nama || '-'}</h2>
-                  <small>{ROLE_LABEL[selected.role] || selected.role}</small>
+                  <small>{ROLE_LABELS[selected.role] || selected.role}</small>
                 </div>
               </div>
               <button type="button" className="icon-btn" aria-label="Tutup" disabled={!!busyId} onClick={() => {

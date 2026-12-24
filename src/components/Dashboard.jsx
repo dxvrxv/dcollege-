@@ -2,11 +2,11 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import Icon from './Icon';
-import { db, fetchAll } from '@/lib/shared/supabase';
-import { KELAS, NAV, TABLE } from '@/lib/shared/constants';
-import { fmtDate, kelasOf, rupiah } from '@/lib/shared/format';
-import { hhmm, IN_LABEL, ROLE_LABEL, todayStr } from '@/lib/attendance';
-import { toast } from '@/lib/shared/feedback';
+import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
+import { GRADE_LEVELS, NAVIGATION_ITEMS, STUDENT_TABLE } from '@/lib/shared/constants';
+import { formatDate, getStudentGradeLevel, formatIndonesianCurrency } from '@/lib/shared/format';
+import { formatAttendanceTime, CHECK_IN_STATUS_LABELS, ROLE_LABELS, getTodayDateString } from '@/lib/attendance';
+import { showToast } from '@/lib/shared/feedback';
 
 const ym = d => d.getFullYear() * 12 + d.getMonth();
 const countBy = (list, fn) =>
@@ -29,7 +29,7 @@ function HBars({ rows }) {
   ));
 }
 
-/* Rentang grafik pendaftaran: hari (30 hari), bulan (12 bulan), tahun (seluruh data). */
+/* Registration chart ranges: 30 days, 12 months, or the full registration history. */
 function makeBuckets(mode, dates) {
   const t = new Date();
   if (mode === 'day') {
@@ -69,49 +69,49 @@ export default function Dashboard() {
   const [today, setToday] = useState('');
 
   useEffect(() => {
-    setToday(new Date(`${todayStr()}T00:00:00Z`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
+    setToday(new Date(`${getTodayDateString()}T00:00:00Z`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
     let alive = true;
     (async () => {
       const [students, roster, dailyAttendance] = await Promise.all([
-        fetchAll(() =>
-          db
-            .from(TABLE)
+        fetchAllRows(() =>
+          supabaseClient
+            .from(STUDENT_TABLE)
             .select('id,nama_lengkap,tingkat_kelas,tingkat_kelas_label,pilihan_program_bimbel,tanggal_pendaftaran,rincian_biaya,nomor_ponsel,nomor_ponsel_ayah,nomor_ponsel_ibu')
             .is('deleted_at', null)
             .order('id', { ascending: false }),
         ),
-        fetchAll(() =>
-          db
+        fetchAllRows(() =>
+          supabaseClient
             .from('users')
             .select('id,nama,role,active,kode_pengajar,posisi,unit_kerja,mata_pelajaran')
             .in('role', ['siswa', 'pengajar', 'karyawan'])
             .order('nama')
             .order('id'),
         ),
-        fetchAll(() =>
-          db
+        fetchAllRows(() =>
+          supabaseClient
             .from('attendances')
             .select('id,user_id,checkin_at,checkin_status,checkout_at,checkout_status,users(nama,role),shifts(nama_shift)')
-            .eq('date', todayStr())
+            .eq('date', getTodayDateString())
             .order('checkin_at', { ascending: false })
             .order('id'),
         ),
       ]);
       if (!alive) return;
       if (students.error) {
-        toast('Gagal memuat ringkasan pelajar: ' + students.error.message, 'err');
+        showToast('Gagal memuat ringkasan pelajar: ' + students.error.message, 'err');
         setFailed(true);
       } else {
         setData(students.data);
       }
       if (roster.error) {
-        toast('Gagal memuat pengajar dan karyawan: ' + roster.error.message, 'err');
+        showToast('Gagal memuat pengajar dan karyawan: ' + roster.error.message, 'err');
         setPeopleFailed(true);
       } else {
         setPeople(roster.data);
       }
       if (dailyAttendance.error) {
-        toast('Gagal memuat absensi hari ini: ' + dailyAttendance.error.message, 'err');
+        showToast('Gagal memuat absensi hari ini: ' + dailyAttendance.error.message, 'err');
         setAttendanceFailed(true);
       } else {
         setAttendance(dailyAttendance.data);
@@ -133,18 +133,20 @@ export default function Dashboard() {
       .filter(s => s.tanggal_pendaftaran && !isNaN(new Date(s.tanggal_pendaftaran)))
       .map(s => ({ date: new Date(s.tanggal_pendaftaran), amount: Number(s.rincian_biaya?.total) || 0 }));
     const dates = registrations.map(row => row.date);
-    const kelas = countBy(data, kelasOf);
-    const byDate = (a, b) => new Date(b.tanggal_pendaftaran || 0) - new Date(a.tanggal_pendaftaran || 0) || b.id - a.id; // tanggal daftar terbaru dulu
+    const kelas = countBy(data, getStudentGradeLevel);
+    const byDate = (firstStudent, secondStudent) =>
+      new Date(secondStudent.tanggal_pendaftaran || 0) - new Date(firstStudent.tanggal_pendaftaran || 0) ||
+      secondStudent.id - firstStudent.id;
     return {
       stats: [
         ['Pelajar aktif', data.length, 'belum diarsipkan'],
         ['Pendaftar bulan ini', thisM, `${diff >= 0 ? '+' : ''}${diff} dari bulan lalu`],
-        ['Total biaya', rupiah(data.reduce((a, s) => a + (s.rincian_biaya?.total || 0), 0)), 'dari semua rincian biaya'],
+        ['Total biaya', formatIndonesianCurrency(data.reduce((a, s) => a + (s.rincian_biaya?.total || 0), 0)), 'dari semua rincian biaya'],
         ['Tanpa kontak', data.filter(s => !s.nomor_ponsel && !s.nomor_ponsel_ayah && !s.nomor_ponsel_ibu).length, 'belum ada nomor ponsel'],
       ],
       dates,
       registrations,
-      kelasRows: [...KELAS, ...Object.keys(kelas).filter(k => !KELAS.includes(k))].filter(k => kelas[k]).map(k => [k, kelas[k]]),
+      kelasRows: [...GRADE_LEVELS, ...Object.keys(kelas).filter(k => !GRADE_LEVELS.includes(k))].filter(k => kelas[k]).map(k => [k, kelas[k]]),
       progRows: Object.entries(countBy(data, s => s.pilihan_program_bimbel)).sort((a, b) => b[1] - a[1]).slice(0, 6),
       recent: [...data].sort(byDate).slice(0, 6),
     };
@@ -190,7 +192,7 @@ export default function Dashboard() {
       </div>
 
       <section className="mods" aria-label="Modul">
-        {NAV.filter(n => n.id !== 'dashboard').map(n => {
+        {NAVIGATION_ITEMS.filter(n => n.id !== 'dashboard').map(n => {
           const inner = (
             <>
               <span className="ic"><Icon name={n.icon} size={20} /></span>
@@ -245,7 +247,7 @@ export default function Dashboard() {
           <div className="ch">
             <div>
               <h2>Pendaftaran &amp; Pendapatan</h2>
-              <small>{chart ? `${chart.range} · ${chart.total} pendaftar · ${rupiah(chart.income)}` : ''}</small>
+              <small>{chart ? `${chart.range} · ${chart.total} pendaftar · ${formatIndonesianCurrency(chart.income)}` : ''}</small>
             </div>
             <div className="seg" role="group" aria-label="Rentang waktu grafik">
               {[['day', 'Hari'], ['month', 'Bulan'], ['year', 'Tahun']].map(([m, l]) => (
@@ -255,7 +257,7 @@ export default function Dashboard() {
           </div>
           <div className={'vb' + (mode === 'day' ? ' dense' : '')}>
             {chart?.bars.map(x => (
-              <div key={x.key} title={`${x.full}: ${x.n} pendaftar · Pendapatan ${rupiah(x.income)}`}>
+              <div key={x.key} title={`${x.full}: ${x.n} pendaftar · Pendapatan ${formatIndonesianCurrency(x.income)}`}>
                 <i>
                   {x.n || mode !== 'day' ? <b>{x.n}</b> : null}
                   <u style={{ height: `${(x.n / chart.max) * 82}%` }} />
@@ -275,9 +277,9 @@ export default function Dashboard() {
                   <span className="av">{(s.nama_lengkap || '?').trim().slice(0, 1).toUpperCase()}</span>
                   <div>
                     <b>{s.nama_lengkap || '-'}</b>
-                    <small>{[kelasOf(s), s.pilihan_program_bimbel].filter(Boolean).join(', ') || 'Belum ada program'}</small>
+                    <small>{[getStudentGradeLevel(s), s.pilihan_program_bimbel].filter(Boolean).join(', ') || 'Belum ada program'}</small>
                   </div>
-                  <small>{fmtDate(s.tanggal_pendaftaran)}</small>
+                  <small>{formatDate(s.tanggal_pendaftaran)}</small>
                 </Link>
               ))
             ) : d ? (
@@ -335,11 +337,11 @@ export default function Dashboard() {
               <span className="av">{(record.users?.nama || '?').trim().slice(0, 1).toUpperCase()}</span>
               <div>
                 <b>{record.users?.nama || '-'}</b>
-                <small>{[ROLE_LABEL[record.users?.role] || record.users?.role, record.shifts?.nama_shift].filter(Boolean).join(' · ')}</small>
+                <small>{[ROLE_LABELS[record.users?.role] || record.users?.role, record.shifts?.nama_shift].filter(Boolean).join(' · ')}</small>
               </div>
               <div className="dash-attendance-times">
-                <span>{hhmm(record.checkin_at) || '-'}{record.checkin_status ? ` · ${IN_LABEL[record.checkin_status] || record.checkin_status}` : ''}</span>
-                <small>{record.checkout_at ? `Pulang ${hhmm(record.checkout_at)}` : 'Belum pulang'}</small>
+                <span>{formatAttendanceTime(record.checkin_at) || '-'}{record.checkin_status ? ` · ${CHECK_IN_STATUS_LABELS[record.checkin_status] || record.checkin_status}` : ''}</span>
+                <small>{record.checkout_at ? `Pulang ${formatAttendanceTime(record.checkout_at)}` : 'Belum pulang'}</small>
               </div>
             </div>
           ))}

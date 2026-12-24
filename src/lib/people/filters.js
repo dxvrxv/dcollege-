@@ -1,9 +1,9 @@
-import { collator } from '../shared/format';
+import { indonesianCollator } from '../shared/format';
 import { PEOPLE_OPTIONS } from './config';
 
 const commonFields = [
-  { key: 'jenis_kelamin', label: 'Jenis kelamin', values: () => PEOPLE_OPTIONS.jk },
-  { key: 'pendidikan_terakhir', label: 'Pendidikan terakhir', values: () => PEOPLE_OPTIONS.edu },
+  { key: 'jenis_kelamin', label: 'Jenis kelamin', values: () => PEOPLE_OPTIONS.genderOptions },
+  { key: 'pendidikan_terakhir', label: 'Pendidikan terakhir', values: () => PEOPLE_OPTIONS.educationOptions },
   {
     key: 'active',
     label: 'Status',
@@ -19,12 +19,12 @@ export function peopleFilterFields(role, all = []) {
   const roleFields =
     role === 'pengajar'
       ? [
-          { key: 'kode_pengajar', label: 'Kode pengajar', values: rows => [...new Set(rows.map(person => person.kode_pengajar).filter(Boolean))].sort(collator.compare) },
-          { key: 'mata_pelajaran', label: 'Mata pelajaran', values: rows => [...new Set(rows.flatMap(person => person.mata_pelajaran || []))].sort(collator.compare) },
+          { key: 'kode_pengajar', label: 'Kode pengajar', values: rows => [...new Set(rows.map(person => person.kode_pengajar).filter(Boolean))].sort(indonesianCollator.compare) },
+          { key: 'mata_pelajaran', label: 'Mata pelajaran', values: rows => [...new Set(rows.flatMap(person => person.mata_pelajaran || []))].sort(indonesianCollator.compare) },
         ]
       : [
-          { key: 'posisi', label: 'Posisi / jabatan', values: rows => [...new Set(rows.map(person => person.posisi).filter(Boolean))].sort(collator.compare) },
-          { key: 'unit_kerja', label: 'Unit kerja', values: rows => [...new Set(rows.map(person => person.unit_kerja).filter(Boolean))].sort(collator.compare) },
+          { key: 'posisi', label: 'Posisi / jabatan', values: rows => [...new Set(rows.map(person => person.posisi).filter(Boolean))].sort(indonesianCollator.compare) },
+          { key: 'unit_kerja', label: 'Unit kerja', values: rows => [...new Set(rows.map(person => person.unit_kerja).filter(Boolean))].sort(indonesianCollator.compare) },
         ];
   return [...commonFields, ...roleFields].map(field => ({ ...field, options: field.values?.(all) || [] }));
 }
