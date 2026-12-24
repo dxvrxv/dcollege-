@@ -1,4 +1,4 @@
-/* Shared application constants. Add a page under src/app/(app)/ and add its route to NAVIGATION_ITEMS. */
+/* Shared application constants. Add a page under src/app/(dashboard)/ and add its route to NAVIGATION_ITEMS. */
 import { APP_CONFIG } from './app-config';
 
 export const STUDENT_TABLE = 'FORMULIR PENDAFTARAN SISWA';
@@ -13,7 +13,7 @@ export const hasStudentDraft = () => {
   }
 };
 
-/* iconName maps to an icon in components/Icon.jsx. Items without href are shown as coming soon. */
+/* iconName maps to an icon in components/ui/Icon.jsx. Items without href are shown as coming soon. */
 export const NAVIGATION_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', href: '/', icon: 'grid' },
   {
