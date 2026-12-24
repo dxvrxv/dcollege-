@@ -2,56 +2,70 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Dialog } from '@/components/ui/Dialog';
+import { DataTablePage } from '@/components/templates/DataTablePage';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
+import { STUDENT_TABLE } from '@/lib/shared/constants';
 import { requestConfirmation, showToast } from '@/lib/shared/feedback';
 import { PEOPLE_OPTIONS, TEACHER_SUBJECTS } from '@/lib/people/config';
 import { exportPeopleXlsx } from '@/lib/people/excel';
-import { emptyPeopleFilters, passesPeopleFilters, peopleFilterCount, peopleFilterFields } from '@/lib/people/filters';
-import { FilterDialog as PeopleFilterDialog } from '@/components/templates/FilterDialog';
 import { ImportDialog as PeopleImportDialog } from '@/components/templates/ImportDialog';
 import { StudentManagementPage } from '@/components/templates/StudentManagementPage';
 
-function PeopleDirectoryPage({ role, title }) {
+function PeopleDirectoryPage({ role, title, columns, searchKey }) {
   const [people, setPeople] = useState([]);
   const [status, setStatus] = useState('loading');
-  const [searchInput, setSearchInput] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [visiblePeople, setVisiblePeople] = useState([]);
   const [viewing, setViewing] = useState(null);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [filters, setFilters] = useState(() => emptyPeopleFilters(peopleFilterFields(role)));
-  const [filterOpen, setFilterOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const filterFields = useMemo(() => peopleFilterFields(role, people), [role, people]);
-  const filterCount = peopleFilterCount(filterFields, filters);
   const subjects = [...new Set([...TEACHER_SUBJECTS, ...(editing?.mata_pelajaran || [])])];
-
-  useEffect(() => {
-    setFilters(emptyPeopleFilters(peopleFilterFields(role)));
-  }, [role]);
 
   const load = useCallback(async () => {
     setRefreshing(true);
-    const { data, error } = await fetchAllRows(() =>
-      supabaseClient
-        .from('users')
-        .select(
-          role === 'pengajar'
-            ? 'id,nama,role,kode_pengajar,nomor_identitas,jenis_kelamin,tanggal_lahir,email,nomor_ponsel,alamat,pendidikan_terakhir,tanggal_mulai,mata_pelajaran,rfid_uid,active'
-            : 'id,nama,role,nomor_identitas,jenis_kelamin,tanggal_lahir,email,nomor_ponsel,alamat,pendidikan_terakhir,tanggal_mulai,posisi,unit_kerja,rfid_uid,active',
+    const response = role === 'school'
+      ? await fetchAllRows(() =>
+          supabaseClient
+            .from(STUDENT_TABLE)
+            .select('asal_sekolah')
+            .not('asal_sekolah', 'is', null)
+            .order('asal_sekolah'),
         )
-        .eq('role', role)
-        .order('nama')
-        .order('id'),
-    );
+      : role === 'subject'
+        ? await fetchAllRows(() =>
+            supabaseClient
+              .from('users')
+              .select('mata_pelajaran')
+              .eq('role', 'pengajar')
+              .order('nama'),
+          )
+        : await fetchAllRows(() =>
+            supabaseClient
+              .from('users')
+              .select('*')
+              .eq('role', role)
+              .order('nama')
+              .order('id'),
+          );
     setRefreshing(false);
-    if (error) {
+    if (response.error) {
       setStatus('error');
-      showToast('Gagal memuat data: ' + error.message, 'err');
+      showToast('Gagal memuat data: ' + response.error.message, 'err');
       return;
     }
-    setPeople(data || []);
+
+    const rows = response.data || [];
+    if (role === 'school') {
+      setPeople([...new Set(rows.map(row => row.asal_sekolah?.trim()).filter(Boolean))]
+        .map(name => ({ id: name, name })));
+    } else if (role === 'subject') {
+      setPeople([...new Set(rows.flatMap(row => row.mata_pelajaran || []).filter(Boolean))]
+        .sort((first, second) => first.localeCompare(second))
+        .map(name => ({ id: name, name })));
+    } else {
+      setPeople(rows);
+    }
     setStatus('ready');
   }, [role]);
 
@@ -59,32 +73,18 @@ function PeopleDirectoryPage({ role, title }) {
     load();
   }, [load]);
 
-  useEffect(() => {
-    const searchDebounceTimeout = setTimeout(() => setSearchQuery(searchInput), 200);
-    return () => clearTimeout(searchDebounceTimeout);
-  }, [searchInput]);
-
-  const rows = useMemo(() => {
-    const normalizedSearchQuery = searchQuery.trim().toLowerCase();
-    return people.filter(person => {
-      const searchable = [
-        person.nama,
-        person.kode_pengajar,
-        person.nomor_identitas,
-        person.jenis_kelamin,
-        person.tanggal_lahir,
-        person.email,
-        person.nomor_ponsel,
-        person.alamat,
-        person.pendidikan_terakhir,
-        person.tanggal_mulai,
-        person.posisi,
-        person.unit_kerja,
-        ...(person.mata_pelajaran || []),
-      ];
-      return (!normalizedSearchQuery || searchable.join(' ').toLowerCase().includes(normalizedSearchQuery)) && passesPeopleFilters(person, filterFields, filters);
-    });
-  }, [people, searchQuery, filterFields, filters]);
+  const tableData = useMemo(
+    () => people.map(person => ({
+      ...person,
+      name: person.name || person.nama || '',
+      position: person.posisi || '',
+      unit: person.unit_kerja || '',
+      subject: Array.isArray(person.mata_pelajaran) ? person.mata_pelajaran.join(', ') : '',
+    })),
+    [people],
+  );
+  const handleVisiblePeople = useCallback(rows => setVisiblePeople(rows), []);
+  const canManagePeople = role === 'pengajar' || role === 'karyawan';
 
   async function submit(e) {
     e.preventDefault();
@@ -134,117 +134,36 @@ function PeopleDirectoryPage({ role, title }) {
     await load();
   }
 
-  const resetFilters = () => {
-    setSearchInput('');
-    setSearchQuery('');
-    setFilters(emptyPeopleFilters(filterFields));
-  };
-  const filtered = searchInput || filterCount;
-
   return (
     <>
-      <div className="head">
-        <div>
-          <h1>{title}</h1>
-          <p className="muted">
-            {status === 'loading'
-              ? 'Memuat data…'
-              : `${rows.length} ${title.toLowerCase()}${filtered ? ` dari ${people.length}` : ''}`}
-          </p>
-        </div>
-        <div className="row">
-          <button type="button" className="icon-btn" aria-label="Muat ulang" disabled={refreshing} onClick={load}>
-            <Icon name="refresh" />
-          </button>
-          <button type="button" className="btn ghost" onClick={() => setImportOpen(true)}><Icon name="up" />Impor Excel</button>
-          <button type="button" className="btn ghost" onClick={() => exportPeopleXlsx(rows, role)}><Icon name="down" />Unduh Excel</button>
-          <button type="button" className="btn" onClick={() => setEditing({})}>
-            <Icon name="plus" />Tambah {title.toLowerCase()}
-          </button>
-        </div>
-      </div>
-
-      <div className="toolbar">
-        <div className="search">
-          <Icon name="search" />
-          <input
-            type="search"
-            placeholder="Cari nama, identitas, kontak, atau detail pekerjaan…"
-            aria-label={`Cari ${title.toLowerCase()}`}
-            value={searchInput}
-            onChange={event => setSearchInput(event.target.value)}
-          />
-        </div>
-        <button type="button" className="btn ghost" onClick={() => setFilterOpen(true)}>
-          <Icon name="filter" size={16} />Filter{filterCount ? <b>{filterCount}</b> : null}
-        </button>
-        {filtered ? <button type="button" className="btn ghost" onClick={resetFilters}>Reset</button> : null}
-      </div>
-
-      <div className="card tbl-wrap">
-        <table className="tbl">
-          <thead>
-            <tr>
-              <th>Nama Lengkap</th>
-              {role === 'pengajar' && <th>Kode Pengajar</th>}
-              <th>NIK / Identitas</th>
-              <th>Jenis Kelamin</th>
-              <th>Tanggal Lahir</th>
-              <th>Email</th>
-              <th>No. Ponsel</th>
-              <th>Alamat</th>
-              <th>Pendidikan</th>
-              <th>Tanggal Mulai</th>
-              <th>{role === 'pengajar' ? 'Mata Pelajaran yang Diajar' : 'Posisi'}</th>
-              {role === 'karyawan' && <th>Unit Kerja</th>}
-              <th>Data Kartu</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {status === 'error' ? (
-              <tr><td colSpan={13} className="empty">Data tidak bisa dimuat. Periksa koneksi dan jalankan migrasi `supabase/people-schema.sql`, lalu klik muat ulang.</td></tr>
-            ) : status === 'loading' ? (
-              <tr><td colSpan={13} className="empty">Memuat data…</td></tr>
-            ) : rows.length ? (
-              rows.map(person => (
-                <tr
-                  key={person.id}
-                  data-id={person.id}
-                  tabIndex={0}
-                  onClick={() => setViewing(person)}
-                  onKeyDown={event => {
-                    if (event.key === 'Enter' && event.target === event.currentTarget) setViewing(person);
-                  }}
-                >
-                  <td className="c-name"><b>{person.nama || '-'}</b></td>
-                  {role === 'pengajar' && <td className="c-nk">{person.kode_pengajar || '-'}</td>}
-                  <td>{person.nomor_identitas || '-'}</td>
-                  <td>{person.jenis_kelamin || '-'}</td>
-                  <td>{person.tanggal_lahir || '-'}</td>
-                  <td>{person.email || '-'}</td>
-                  <td className="c-nk">{person.nomor_ponsel || '-'}</td>
-                  <td>{person.alamat || '-'}</td>
-                  <td>{person.pendidikan_terakhir || '-'}</td>
-                  <td>{person.tanggal_mulai || '-'}</td>
-                  <td>{role === 'pengajar' ? (person.mata_pelajaran || []).join(', ') || '-' : person.posisi || '-'}</td>
-                  {role === 'karyawan' && <td>{person.unit_kerja || '-'}</td>}
-                  <td>{person.rfid_uid ? <><small>{person.rfid_uid}</small><small className={person.active ? 'pill ok' : 'pill bad'}>{person.active ? 'Aktif' : 'Nonaktif'}</small></> : <span className="muted">Belum terdaftar</span>}</td>
-                  <td className="c-kelas">
-                    <span className={person.active ? 'pill ok' : 'pill bad'}>{person.active ? 'Aktif' : 'Tidak aktif'}</span>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={13} className="empty">
-                  {people.length ? `Tidak ada ${title.toLowerCase()} yang cocok.` : `Belum ada ${title.toLowerCase()}. Klik “Tambah ${title.toLowerCase()}” untuk memulai.`}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTablePage
+        title={title}
+        columns={columns}
+        data={tableData}
+        searchKey={searchKey}
+        description={status === 'loading' ? 'Memuat data…' : `${people.length} ${title.toLowerCase()}`}
+        loading={status === 'loading'}
+        errorMessage={status === 'error' ? 'Data tidak bisa dimuat. Periksa koneksi dan jalankan migrasi supabase/people-schema.sql.' : undefined}
+        emptyMessage={`Belum ada ${title.toLowerCase()}.`}
+        onVisibleData={handleVisiblePeople}
+        onRowClick={canManagePeople ? row => {
+          const selectedPerson = people.find(person => person.id === row.id);
+          if (selectedPerson) setViewing(selectedPerson);
+        } : undefined}
+        headerActions={canManagePeople ? (
+          <>
+            <button type="button" className="icon-btn" aria-label="Muat ulang" disabled={refreshing} onClick={load}>
+              <Icon name="refresh" />
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setImportOpen(true)}><Icon name="up" />Impor Excel</button>
+            <button type="button" className="btn ghost" onClick={() => exportPeopleXlsx(visiblePeople, role)}><Icon name="down" />Unduh Excel</button>
+            <button type="button" className="btn" onClick={() => setEditing({})}>
+              <Icon name="plus" />Tambah {title.toLowerCase()}
+            </button>
+          </>
+        ) : null}
+        emptyMessage={role === 'school' ? 'No schools have been added to student records yet.' : role === 'subject' ? 'No subjects have been assigned to teachers yet.' : `Belum ada ${title.toLowerCase()}.`}
+      />
 
       {viewing && (
         <Dialog className="drawer" label={`Detail ${title.toLowerCase()}`} onClose={() => setViewing(null)}>
@@ -397,16 +316,6 @@ function PeopleDirectoryPage({ role, title }) {
           </form>
         </Dialog>
       )}
-      {filterOpen && (
-        <PeopleFilterDialog
-          title={title}
-          fields={filterFields}
-          filters={filters}
-          setFilters={setFilters}
-          count={rows.length}
-          onClose={() => setFilterOpen(false)}
-        />
-      )}
       {importOpen && (
         <PeopleImportDialog
           role={role}
@@ -425,5 +334,5 @@ export function PeoplePage({ role, title, columns, searchKey }) {
     return <StudentManagementPage title={title} columns={columns} searchKey={searchKey} />;
   }
 
-  return <PeopleDirectoryPage role={role} title={title} />;
+  return <PeopleDirectoryPage role={role} title={title} columns={columns} searchKey={searchKey} />;
 }
