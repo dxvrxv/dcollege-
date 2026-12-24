@@ -1,12 +1,12 @@
 'use client';
 import Icon from '@/components/Icon';
 import Dialog from '@/components/ui/Dialog';
-import { db } from '@/lib/supabase';
-import { TABLE } from '@/lib/constants';
-import { fmtDate, fmtPhone, kelasOf, rupiah, tel } from '@/lib/format';
-import { FEES } from '@/lib/siswa-config';
-import { plansOf, planText } from '@/lib/siswa-helpers';
-import { ask, toast } from '@/lib/ui';
+import { db } from '@/lib/shared/supabase';
+import { TABLE } from '@/lib/shared/constants';
+import { fmtDate, fmtPhone, kelasOf, rupiah, tel } from '@/lib/shared/format';
+import { FEES } from '@/lib/students/config';
+import { plansOf, planText } from '@/lib/students/helpers';
+import { ask, toast } from '@/lib/shared/feedback';
 
 const Item = ({ l, v, w, children }) => {
   const content = children !== undefined ? children : v == null || String(v).trim() === '' ? null : String(v);

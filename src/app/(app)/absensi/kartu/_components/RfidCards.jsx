@@ -1,9 +1,9 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
-import { db, fetchAll } from '@/lib/supabase';
+import { db, fetchAll } from '@/lib/shared/supabase';
 import { ROLE_LABEL } from '@/lib/attendance';
-import { ask, toast } from '@/lib/ui';
+import { ask, toast } from '@/lib/shared/feedback';
 import Dialog from '@/components/ui/Dialog';
 
 function normalizeUid(value) {

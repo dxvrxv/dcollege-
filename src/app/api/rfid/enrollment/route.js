@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { TABLE } from '@/lib/constants';
+import { TABLE } from '@/lib/shared/constants';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

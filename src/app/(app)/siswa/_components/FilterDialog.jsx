@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Icon from '@/components/Icon';
 import Dialog from '@/components/ui/Dialog';
-import { FD, IDS, emptyFilters, optsOf } from '@/lib/siswa-filters';
+import { FD, IDS, emptyFilters, optsOf } from '@/lib/students/filters';
 
 function Section({ id, filters, all, onToggle }) {
   const d = FD[id];

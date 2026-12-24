@@ -2,11 +2,11 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import Icon from './Icon';
-import { db, fetchAll } from '@/lib/supabase';
-import { KELAS, NAV, TABLE } from '@/lib/constants';
-import { fmtDate, kelasOf, rupiah } from '@/lib/format';
+import { db, fetchAll } from '@/lib/shared/supabase';
+import { KELAS, NAV, TABLE } from '@/lib/shared/constants';
+import { fmtDate, kelasOf, rupiah } from '@/lib/shared/format';
 import { hhmm, IN_LABEL, ROLE_LABEL, todayStr } from '@/lib/attendance';
-import { toast } from '@/lib/ui';
+import { toast } from '@/lib/shared/feedback';
 
 const ym = d => d.getFullYear() * 12 + d.getMonth();
 const countBy = (list, fn) =>

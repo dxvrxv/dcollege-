@@ -1,24 +1,12 @@
 /* Ekspor & impor Excel halaman Pelajar (port dari siswa-excel.js).
    Pustaka SheetJS dimuat HANYA saat dibutuhkan (Unduh, Impor, Template) lewat import() dinamis,
    sehingga tidak membebani bundel halaman lain. */
-import { KELAS } from './constants';
-import { digits, fmtDate, kelasOf, norm, num, tel } from './format';
-import { FEES, OPT, TEXT, XCOLS } from './siswa-config';
-import { insta, plansOf, planText } from './siswa-helpers';
-import { toast } from './ui';
-
-let cached = null;
-export async function loadXLSX() {
-  if (cached) return cached;
-  try {
-    const mod = await import('xlsx');
-    cached = mod.default ?? mod;
-    return cached;
-  } catch {
-    toast('Pustaka Excel gagal dimuat. Periksa koneksi internet.', 'err');
-    return null;
-  }
-}
+import { KELAS } from '../shared/constants';
+import { digits, fmtDate, kelasOf, norm, num, tel } from '../shared/format';
+import { FEES, OPT, TEXT, XCOLS } from './config';
+import { insta, plansOf, planText } from './helpers';
+import { loadXLSX } from '../shared/xlsx';
+import { toast } from '../shared/feedback';
 
 /* ---------- Ekspor ---------- */
 export async function exportXlsx(rows) {

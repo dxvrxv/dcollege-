@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { db } from '@/lib/supabase';
-import { APP_CONFIG } from '@/lib/config';
+import { db } from '@/lib/shared/supabase';
+import { APP_CONFIG } from '@/lib/shared/app-config';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';

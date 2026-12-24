@@ -1,4 +1,4 @@
-import SiswaPage from './SiswaPage';
+import SiswaPage from './_components/SiswaPage';
 
 export const metadata = { title: 'Pelajar' };
 

@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import Dialog from '@/components/ui/Dialog';
-import { db } from '@/lib/supabase';
-import { ask, toast } from '@/lib/ui';
+import { db } from '@/lib/shared/supabase';
+import { ask, toast } from '@/lib/shared/feedback';
 
 const EMPTY = { nama_shift: '', start_time: '07:00', end_time: '15:00', tolerance_minutes: 10 };
 

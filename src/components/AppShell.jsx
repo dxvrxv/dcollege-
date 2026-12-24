@@ -3,12 +3,12 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Icon from './Icon';
-import { db } from '@/lib/supabase';
-import { NAV, isActive } from '@/lib/constants';
-import { getTheme, setTheme } from '@/lib/theme';
-import { APP_CONFIG } from '@/lib/config';
-import { useLocalStorage } from '@/hooks/use-local-storage';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { db } from '@/lib/shared/supabase';
+import { NAV, isActive } from '@/lib/shared/constants';
+import { getTheme, setTheme } from '@/lib/shared/theme';
+import { APP_CONFIG } from '@/lib/shared/app-config';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { Button } from '@/components/ui/Button';
 
 /* Sidebar + top bar mobile + auth guard. Tanpa sesi login, isi halaman tidak ditampilkan.

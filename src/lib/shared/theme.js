@@ -1,4 +1,4 @@
-import { APP_CONFIG } from './config';
+import { APP_CONFIG } from './app-config';
 
 export const THEME_KEY = APP_CONFIG.storage.theme;
 

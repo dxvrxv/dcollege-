@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Dialog from './ui/Dialog';
-import { subscribe } from '@/lib/ui';
+import { subscribe } from '@/lib/shared/feedback';
 import { Button } from '@/components/ui/Button';
 
-/* Menampilkan toast dan dialog konfirmasi yang dipicu toast()/ask() dari lib/ui.js */
+/* Menampilkan toast dan dialog konfirmasi yang dipicu toast()/ask() dari shared feedback helpers. */
 export default function UiHost() {
   const [toasts, setToasts] = useState([]);
   const [confirm, setConfirm] = useState(null);

@@ -1,8 +1,8 @@
 import { Geist } from 'next/font/google';
 import './globals.css';
 import UiHost from '@/components/UiHost';
-import { THEME_INIT_SCRIPT } from '@/lib/theme';
-import { APP_CONFIG } from '@/lib/config';
+import { THEME_INIT_SCRIPT } from '@/lib/shared/theme';
+import { APP_CONFIG } from '@/lib/shared/app-config';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
 

@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import Dialog from '@/components/ui/Dialog';
-import { db, fetchAll } from '@/lib/supabase';
-import { TABLE } from '@/lib/constants';
-import { toast } from '@/lib/ui';
+import { db, fetchAll } from '@/lib/shared/supabase';
+import { TABLE } from '@/lib/shared/constants';
+import { toast } from '@/lib/shared/feedback';
 
 async function postEnrollment(body) {
   const { data, error } = await db.auth.getSession();

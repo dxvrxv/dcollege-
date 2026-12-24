@@ -2,25 +2,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import Dialog from '@/components/ui/Dialog';
-import { db, fetchAll } from '@/lib/supabase';
-import { ask, toast } from '@/lib/ui';
-import { OPT } from '@/lib/siswa-config';
-
-const SUBJECTS = [
-  'Matematika',
-  'Bahasa Indonesia',
-  'Bahasa Inggris',
-  'Fisika',
-  'Kimia',
-  'Biologi',
-  'Ekonomi',
-  'Geografi',
-  'Sejarah',
-  'Sosiologi',
-  'PPKn',
-  'Informatika',
-  'Persiapan UTBK',
-];
+import { db, fetchAll } from '@/lib/shared/supabase';
+import { ask, toast } from '@/lib/shared/feedback';
+import { PEOPLE_OPTIONS, TEACHER_SUBJECTS } from '@/lib/people/config';
+import { exportPeopleXlsx } from '@/lib/people/excel';
+import { emptyPeopleFilters, passesPeopleFilters, peopleFilterCount, peopleFilterFields } from '@/lib/people/filters';
+import PeopleFilterDialog from './PeopleFilterDialog';
+import PeopleImportDialog from './PeopleImportDialog';
 
 export default function PeoplePage({ role, title }) {
   const [people, setPeople] = useState([]);
@@ -31,6 +19,16 @@ export default function PeoplePage({ role, title }) {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [filters, setFilters] = useState(() => emptyPeopleFilters(peopleFilterFields(role)));
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const filterFields = useMemo(() => peopleFilterFields(role, people), [role, people]);
+  const filterCount = peopleFilterCount(filterFields, filters);
+  const subjects = [...new Set([...TEACHER_SUBJECTS, ...(editing?.mata_pelajaran || [])])];
+
+  useEffect(() => {
+    setFilters(emptyPeopleFilters(peopleFilterFields(role)));
+  }, [role]);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -83,9 +81,9 @@ export default function PeoplePage({ role, title }) {
         p.unit_kerja,
         ...(p.mata_pelajaran || []),
       ];
-      return !needle || searchable.join(' ').toLowerCase().includes(needle);
+      return (!needle || searchable.join(' ').toLowerCase().includes(needle)) && passesPeopleFilters(p, filterFields, filters);
     });
-  }, [people, q]);
+  }, [people, q, filterFields, filters]);
 
   async function submit(e) {
     e.preventDefault();
@@ -135,6 +133,13 @@ export default function PeoplePage({ role, title }) {
     await load();
   }
 
+  const resetFilters = () => {
+    setQInput('');
+    setQ('');
+    setFilters(emptyPeopleFilters(filterFields));
+  };
+  const filtered = qInput || filterCount;
+
   return (
     <>
       <div className="head">
@@ -143,13 +148,15 @@ export default function PeoplePage({ role, title }) {
           <p className="muted">
             {status === 'loading'
               ? 'Memuat data…'
-              : `${rows.length} ${title.toLowerCase()}${q ? ` dari ${people.length}` : ''}`}
+              : `${rows.length} ${title.toLowerCase()}${filtered ? ` dari ${people.length}` : ''}`}
           </p>
         </div>
         <div className="row">
           <button type="button" className="icon-btn" aria-label="Muat ulang" disabled={refreshing} onClick={load}>
             <Icon name="refresh" />
           </button>
+          <button type="button" className="btn ghost" onClick={() => setImportOpen(true)}><Icon name="up" />Impor Excel</button>
+          <button type="button" className="btn ghost" onClick={() => exportPeopleXlsx(rows, role)}><Icon name="down" />Unduh Excel</button>
           <button type="button" className="btn" onClick={() => setEditing({})}>
             <Icon name="plus" />Tambah {title.toLowerCase()}
           </button>
@@ -167,6 +174,10 @@ export default function PeoplePage({ role, title }) {
             onChange={e => setQInput(e.target.value)}
           />
         </div>
+        <button type="button" className="btn ghost" onClick={() => setFilterOpen(true)}>
+          <Icon name="filter" size={16} />Filter{filterCount ? <b>{filterCount}</b> : null}
+        </button>
+        {filtered ? <button type="button" className="btn ghost" onClick={resetFilters}>Reset</button> : null}
       </div>
 
       <div className="card tbl-wrap">
@@ -314,7 +325,7 @@ export default function PeoplePage({ role, title }) {
                   Jenis kelamin
                   <select name="jenis_kelamin" defaultValue={editing.jenis_kelamin || ''} disabled={saving}>
                     <option value="">Pilih jenis kelamin</option>
-                    {OPT.jk.map(value => <option key={value} value={value}>{value}</option>)}
+                    {PEOPLE_OPTIONS.jk.map(value => <option key={value} value={value}>{value}</option>)}
                   </select>
                 </label>
                 <label>
@@ -333,7 +344,7 @@ export default function PeoplePage({ role, title }) {
                   Pendidikan terakhir
                   <select name="pendidikan_terakhir" defaultValue={editing.pendidikan_terakhir || ''} disabled={saving}>
                     <option value="">Pilih pendidikan</option>
-                    {OPT.edu.map(value => <option key={value} value={value}>{value}</option>)}
+                    {PEOPLE_OPTIONS.edu.map(value => <option key={value} value={value}>{value}</option>)}
                   </select>
                 </label>
                 <label>
@@ -356,7 +367,7 @@ export default function PeoplePage({ role, title }) {
                     <legend>Mata pelajaran yang diajar</legend>
                     <p id="subjects-hint" className="muted">Centang semua mata pelajaran yang diajar.</p>
                     <div className="subject-options">
-                      {SUBJECTS.map(subject => (
+                      {subjects.map(subject => (
                         <label key={subject}>
                           <input name="mata_pelajaran" type="checkbox" value={subject} defaultChecked={(editing.mata_pelajaran || []).includes(subject)} />
                           {subject}
@@ -384,6 +395,25 @@ export default function PeoplePage({ role, title }) {
             </footer>
           </form>
         </Dialog>
+      )}
+      {filterOpen && (
+        <PeopleFilterDialog
+          title={title}
+          fields={filterFields}
+          filters={filters}
+          setFilters={setFilters}
+          count={rows.length}
+          onClose={() => setFilterOpen(false)}
+        />
+      )}
+      {importOpen && (
+        <PeopleImportDialog
+          role={role}
+          title={title}
+          people={people}
+          onClose={() => setImportOpen(false)}
+          onDone={load}
+        />
       )}
     </>
   );

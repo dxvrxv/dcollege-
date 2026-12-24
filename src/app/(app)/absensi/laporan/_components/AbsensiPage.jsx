@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Icon from '@/components/Icon';
-import { db, fetchAll } from '@/lib/supabase';
+import { db, fetchAll } from '@/lib/shared/supabase';
 import { IN_LABEL, OUT_LABEL, ROLE_LABEL, addDays, durasi, exportAbsensi, fmtDay, hhmm, shiftRange, todayStr } from '@/lib/attendance';
-import { toast } from '@/lib/ui';
+import { toast } from '@/lib/shared/feedback';
 
 const SELECT =
   'id,user_id,shift_id,date,checkin_at,checkin_status,checkout_at,checkout_status,users(id,nama,role,rfid_uid),shifts(id,nama_shift,start_time,end_time)';

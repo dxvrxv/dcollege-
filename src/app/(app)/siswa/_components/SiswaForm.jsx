@@ -4,12 +4,12 @@ import { flushSync } from 'react-dom';
 import Autocomplete from '@/components/Autocomplete';
 import Icon from '@/components/Icon';
 import Dialog from '@/components/ui/Dialog';
-import { db } from '@/lib/supabase';
-import { DRAFT_KEY, KELAS, TABLE } from '@/lib/constants';
-import { fmtNum, fmtPhone, kelasOf, num, rupiah, tel } from '@/lib/format';
-import { FEES, OPT, TEST } from '@/lib/siswa-config';
-import { allowedTests, buildPayload, cleanPlans, emptyPlan, insta, plansOf, programList, schemaHint } from '@/lib/siswa-helpers';
-import { toast } from '@/lib/ui';
+import { db } from '@/lib/shared/supabase';
+import { DRAFT_KEY, KELAS, TABLE } from '@/lib/shared/constants';
+import { fmtNum, fmtPhone, kelasOf, num, rupiah, tel } from '@/lib/shared/format';
+import { FEES, OPT, TEST } from '@/lib/students/config';
+import { allowedTests, buildPayload, cleanPlans, emptyPlan, insta, plansOf, programList, schemaHint } from '@/lib/students/helpers';
+import { toast } from '@/lib/shared/feedback';
 
 const TABS = [['siswa', 'Pelajar'], ['ortu', 'Orang tua'], ['program', 'Program & biaya'], ['kelas', 'Kelas & fasilitas']];
 const PHONES = ['nomor_ponsel', 'nomor_ponsel_ayah', 'nomor_ponsel_ibu'];

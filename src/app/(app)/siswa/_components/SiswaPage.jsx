@@ -5,14 +5,14 @@ import FilterDialog from './FilterDialog';
 import ImportDialog from './ImportDialog';
 import SiswaDetail from './SiswaDetail';
 import SiswaForm from './SiswaForm';
-import { db, fetchAll } from '@/lib/supabase';
-import { KELAS, TABLE, hasDraft } from '@/lib/constants';
-import { collator, fmtDate, kelasOf, norm, tel } from '@/lib/format';
-import { exportXlsx } from '@/lib/excel';
-import { SEKOLAH_JAMBI } from '@/lib/sekolah';
-import { PAGE } from '@/lib/siswa-config';
-import { emptyFilters, fCount, passes } from '@/lib/siswa-filters';
-import { toast } from '@/lib/ui';
+import { db, fetchAll } from '@/lib/shared/supabase';
+import { KELAS, TABLE, hasDraft } from '@/lib/shared/constants';
+import { collator, fmtDate, kelasOf, norm, tel } from '@/lib/shared/format';
+import { exportXlsx } from '@/lib/students/excel';
+import { SEKOLAH_JAMBI } from '@/lib/schools/jambi';
+import { PAGE } from '@/lib/students/config';
+import { emptyFilters, fCount, passes } from '@/lib/students/filters';
+import { toast } from '@/lib/shared/feedback';
 
 const COLS = [['nama_lengkap', 'Pelajar'], ['kelas', 'Tingkat Kelas'], ['nama_kelas', 'Nama Kelas'], ['pilihan_program_bimbel', 'Program'], ['tanggal_pendaftaran', 'Terdaftar']];
 

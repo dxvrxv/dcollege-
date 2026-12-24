@@ -2,11 +2,12 @@
 import { useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import Dialog from '@/components/ui/Dialog';
-import { db } from '@/lib/supabase';
-import { TABLE } from '@/lib/constants';
-import { blankStudent, downloadTemplate, loadXLSX, makePlan, mergeFees, parseSheet } from '@/lib/excel';
-import { schemaHint } from '@/lib/siswa-helpers';
-import { toast } from '@/lib/ui';
+import { db } from '@/lib/shared/supabase';
+import { TABLE } from '@/lib/shared/constants';
+import { blankStudent, downloadTemplate, makePlan, mergeFees, parseSheet } from '@/lib/students/excel';
+import { loadXLSX } from '@/lib/shared/xlsx';
+import { schemaHint } from '@/lib/students/helpers';
+import { toast } from '@/lib/shared/feedback';
 
 const Head = ({ t, onClose, disabled }) => (
   <header className="ih">

@@ -23,26 +23,31 @@ src/app/
   login/page.jsx        halaman masuk
   (app)/layout.jsx      sidebar + auth guard untuk semua halaman di dalam grup ini
   (app)/page.jsx        dashboard
-  (app)/siswa/page.jsx  halaman pelajar
+  (app)/siswa/          halaman Pelajar + komponen route-local
+  (app)/_components/    halaman dan dialog bersama Pengajar/Karyawan
   (app)/absensi/page.jsx halaman absensi (data dari tabel attendances)
   api/attendance/tap/   endpoint untuk ESP32 (RFID)
-src/components/         AppShell, Dashboard, Modal, Autocomplete, siswa/*, absensi/*
+src/components/         komponen aplikasi bersama
+src/components/ui/      Dialog, Card, Button, Input
+src/hooks/              hook reusable lintas halaman
 src/lib/
-  config.js             nama aplikasi, tema bawaan, warna browser, dan kunci penyimpanan
-  theme.js              pengaturan tema terang/gelap sebelum halaman dirender
-  supabase.js           klien Supabase + fetchAll
-  constants.js          TABLE, KELAS, NAV (menu)
-  siswa-config.js       program per kelas, rencana tes, kolom Excel (edit di sini)
-  sekolah.js            saran nama sekolah
-  excel.js              ekspor/impor/template Excel (SheetJS dimuat saat dibutuhkan)
+  shared/               konfigurasi aplikasi, Supabase, tema, format, notifikasi, XLSX
+  students/             konfigurasi, filter, helper, dan Excel Pelajar
+  people/               konfigurasi peran, filter, dan Excel Pengajar/Karyawan
+  attendance/           helper absensi
+  schools/              sumber nama sekolah
 supabase/               SQL migrasi + keamanan (RLS)
 ```
 
 ## Konfigurasi dan komponen UI
-Branding, tema awal, warna browser, dan kunci penyimpanan berada di `src/lib/config.js`.
+Branding, tema awal, warna browser, dan kunci penyimpanan berada di `src/lib/shared/app-config.js`.
 Komponen bersama bergaya shadcn berada di `src/components/ui/` dan hook lintas halaman
 di `src/hooks/`. Token warna terpusat di awal `src/app/globals.css`; tema terang adalah
 default dan tema gelap tetap tersedia dari tombol tema.
+
+Pengaturan impor, ekspor, dan filter Pelajar ada di `src/lib/students/`. Pengaturan kolom
+template Excel dan pilihan peran Pengajar/Karyawan ada di `src/lib/people/config.js`;
+identitas atau email yang sudah ada dipakai untuk mencocokkan data impor.
 
 ## Absensi RFID
 1. Jalankan skema tabel `users`, `shifts`, `attendances` (schema.sql), lalu `supabase/people-schema.sql` dan `supabase/attendance-policies.sql` agar admin yang login dapat mengelola data.
@@ -51,9 +56,10 @@ default dan tema gelap tetap tersedia dari tombol tema.
    Env opsional untuk tampilan: `NEXT_PUBLIC_TZ_OFFSET_MINUTES` (default 420 = WIB, samakan dengan `TZ_OFFSET_MINUTES`).
 3. Buka menu **Absensi → Data Kartu** → **Tambah kartu RFID**. Pilih Pelajar/Pengajar/Karyawan, lalu ketik UID atau klik **Scan UID** dan tap kartu yang belum terdaftar pada ESP32; sesi scan berlaku 2 menit.
 4. Scan menggunakan endpoint absensi RFID yang sudah dipakai ESP32; firmware PlatformIO tidak perlu diubah.
-5. Daftar pilihan “Mata pelajaran yang diajar” dapat disesuaikan pada `src/components/data/PeoplePage.jsx`; pilih beberapa mata pelajaran dengan mencentang kotaknya.
-6. Halaman absensi memuat ulang otomatis tiap 15 detik saat melihat hari ini.
-7. Menu **Absensi → Data Kartu** dapat mengubah UID, melepas kartu tanpa menghapus riwayat, atau menonaktifkan/mengaktifkan pengguna untuk absensi.
+5. Daftar pilihan “Mata pelajaran yang diajar” dapat disesuaikan pada `src/lib/people/config.js`; pilih beberapa mata pelajaran dengan mencentang kotaknya.
+6. Halaman Pengajar dan Karyawan mendukung filter, impor dari template Excel, serta ekspor data yang sudah difilter.
+7. Halaman absensi memuat ulang otomatis tiap 15 detik saat melihat hari ini.
+8. Menu **Absensi → Data Kartu** dapat mengubah UID, melepas kartu tanpa menghapus riwayat, atau menonaktifkan/mengaktifkan pengguna untuk absensi.
 
 Dashboard menampilkan ringkasan pelajar aktif, pengajar, karyawan, absensi hari ini, serta grafik **Pendaftaran & Pendapatan** dengan detail pendapatan saat bar di-hover dan rentang harian, bulanan, serta seluruh tahun riwayat pendaftaran. Pendapatan grafik dijumlahkan dari `rincian_biaya.total` berdasarkan tanggal pendaftaran, bukan catatan pembayaran yang diterima. Menu **Data Anggota** berisi Pelajar, Pengajar, dan Karyawan.
 
@@ -65,7 +71,7 @@ Dashboard menampilkan ringkasan pelajar aktif, pengajar, karyawan, absensi hari 
      return <div className="head"><div><h1>Jadwal</h1></div></div>;
    }
    ```
-2. Di `src/lib/constants.js`, beri entri `jadwal` pada `NAV` sebuah `href: '/jadwal'`. Sidebar dan kartu di dashboard muncul otomatis.
+2. Di `src/lib/shared/constants.js`, beri entri `jadwal` pada `NAV` sebuah `href: '/jadwal'`. Sidebar dan kartu di dashboard muncul otomatis.
 
 ## Catatan keamanan
 Anon key terlihat oleh publik; yang melindungi data adalah RLS (`supabase/security.sql`). Jangan pernah menaruh `service_role` key di repo ini. Pemeriksaan login dilakukan di sisi klien (sama seperti versi lama); akses data tetap ditegakkan oleh RLS di database.
