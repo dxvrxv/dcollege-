@@ -7,10 +7,10 @@ import { requestConfirmation, showToast } from '@/lib/shared/feedback';
 import { PEOPLE_OPTIONS, TEACHER_SUBJECTS } from '@/lib/people/config';
 import { exportPeopleXlsx } from '@/lib/people/excel';
 import { emptyPeopleFilters, passesPeopleFilters, peopleFilterCount, peopleFilterFields } from '@/lib/people/filters';
-import PeopleFilterDialog from './PeopleFilterDialog';
-import PeopleImportDialog from './PeopleImportDialog';
+import { PeopleFilterDialog } from './PeopleFilterDialog';
+import { PeopleImportDialog } from './PeopleImportDialog';
 
-export default function PeoplePage({ role, title }) {
+export function PeoplePage({ role, title }) {
   const [people, setPeople] = useState([]);
   const [status, setStatus] = useState('loading');
   const [searchInput, setSearchInput] = useState('');

@@ -15,7 +15,7 @@ const getCheckInPillClass = status => (status === 'late' ? 'pill warn' : 'pill o
 const getCheckOutPillClass = status => (status === 'late' ? 'pill warn' : 'pill ok');
 const getLastActivityTimestamp = record => new Date(record.checkout_at || record.checkin_at || 0).getTime();
 
-export default function AttendancePage() {
+export function AttendancePage() {
   const searchParams = useSearchParams();
   const [date, setDate] = useState(''); // Set after mount to avoid a server/client date mismatch.
   const [records, setRecords] = useState([]);

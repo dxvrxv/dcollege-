@@ -35,7 +35,7 @@ const WhatsAppContactLink = ({ value }) => {
 };
 
 /* Student review screen; the only place with Edit and Delete actions. */
-export default function StudentDetail({ studentRecord, rfid, rfidLoadError, onClose, onEdit, onDeleted }) {
+export function StudentDetail({ studentRecord, rfid, rfidLoadError, onClose, onEdit, onDeleted }) {
   const gradeLevelLabel = getStudentGradeLevel(studentRecord);
   const feeDetails = studentRecord.rincian_biaya || {};
   const plans = getStudentTestPlans(studentRecord);

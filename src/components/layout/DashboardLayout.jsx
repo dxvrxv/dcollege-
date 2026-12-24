@@ -3,6 +3,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { supabaseClient } from '@/lib/shared/supabase';
+import { NAVIGATION_ITEMS } from '@/lib/shared/constants';
 import { getCurrentTheme, applyTheme } from '@/lib/shared/theme';
 import { APP_CONFIG } from '@/lib/shared/app-config';
 import { useLocalStorage } from '@/hooks/useLocalStorage';

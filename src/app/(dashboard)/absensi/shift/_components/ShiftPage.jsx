@@ -7,7 +7,7 @@ import { requestConfirmation, showToast } from '@/lib/shared/feedback';
 
 const EMPTY = { nama_shift: '', start_time: '07:00', end_time: '15:00', tolerance_minutes: 10 };
 
-export default function ShiftPage() {
+export function ShiftPage() {
   const [rows, setRows] = useState([]);
   const [status, setStatus] = useState('loading');
   const [form, setForm] = useState(EMPTY);

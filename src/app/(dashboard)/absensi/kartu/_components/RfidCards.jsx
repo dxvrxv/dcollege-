@@ -10,7 +10,7 @@ function normalizeUid(value) {
   return String(value || '').trim().replace(/[\s:-]/g, '').toUpperCase();
 }
 
-export default function RfidCards({ query = '', refreshToken, onChanged }) {
+export function RfidCards({ query = '', refreshToken, onChanged }) {
   const [cards, setCards] = useState([]);
   const [status, setStatus] = useState('loading');
   const [refreshing, setRefreshing] = useState(false);

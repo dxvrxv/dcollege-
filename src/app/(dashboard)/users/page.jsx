@@ -1,14 +1,7 @@
-import { DataTablePage } from '@/components/templates/DataTablePage';
-import { userColumns } from '@/components/templates/columns/user-columns';
+import { PeoplePage } from '../_components/PeoplePage';
+
+export const metadata = { title: 'Users' };
 
 export default function UsersPage() {
-  return (
-    <DataTablePage
-      title="Users"
-      columns={userColumns}
-      data={[]}
-      searchKey="name"
-      filters={[]}
-    />
-  );
+  return <PeoplePage role="karyawan" title="Users" />;
 }

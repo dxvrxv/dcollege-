@@ -1,14 +1,7 @@
-import { DataTablePage } from '@/components/templates/DataTablePage';
-import { studentColumns } from '@/components/templates/columns/student-columns';
+import { StudentPage } from './_components/StudentPage';
+
+export const metadata = { title: 'Students' };
 
 export default function StudentsPage() {
-  return (
-    <DataTablePage
-      title="Students"
-      columns={studentColumns}
-      data={[]}
-      searchKey="name"
-      filters={[]}
-    />
-  );
+  return <StudentPage />;
 }

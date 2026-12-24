@@ -1,14 +1,7 @@
-import { DataTablePage } from '@/components/templates/DataTablePage';
-import { teacherColumns } from '@/components/templates/columns/teacher-columns';
+import { PeoplePage } from '../_components/PeoplePage';
+
+export const metadata = { title: 'Teachers' };
 
 export default function TeachersPage() {
-  return (
-    <DataTablePage
-      title="Teachers"
-      columns={teacherColumns}
-      data={[]}
-      searchKey="name"
-      filters={[]}
-    />
-  );
+  return <PeoplePage role="pengajar" title="Teachers" />;
 }

@@ -24,7 +24,7 @@ const Head = ({ title, onClose, disabled }) => (
 
 /* Import Excel/CSV by selecting a file, reviewing its rows, and confirming the import.
    Existing students are matched by registration number; onDone reloads the student list. */
-export default function ImportDialog({ existingStudents, onClose, onDone }) {
+export function ImportDialog({ existingStudents, onClose, onDone }) {
   const fileRef = useRef(null);
   const parsed = useRef(null);
   const partial = useRef(false);

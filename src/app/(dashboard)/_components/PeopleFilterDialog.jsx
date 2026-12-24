@@ -2,7 +2,7 @@
 import { Icon } from '@/components/ui/Icon';
 import { Dialog } from '@/components/ui/Dialog';
 
-export default function PeopleFilterDialog({ title, fields, filters, setFilters, count, onClose }) {
+export function PeopleFilterDialog({ title, fields, filters, setFilters, count, onClose }) {
   const toggle = (key, value, checked) =>
     setFilters(current => ({
       ...current,

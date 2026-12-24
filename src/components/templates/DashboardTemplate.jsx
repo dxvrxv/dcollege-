@@ -273,7 +273,7 @@ export function DashboardTemplate() {
           <div>
             {dashboardMetrics?.recent.length ? (
               dashboardMetrics.recent.map(student => (
-                <Link className="li" key={student.id} href={`/siswa?id=${student.id}`}>
+                <Link className="li" key={student.id} href={`/students?id=${student.id}`}>
                   <span className="av">{(student.nama_lengkap || '?').trim().slice(0, 1).toUpperCase()}</span>
                   <div>
                     <b>{student.nama_lengkap || '-'}</b>
@@ -294,7 +294,7 @@ export function DashboardTemplate() {
               <h2>Pengajar aktif</h2>
               <small>{people ? `${teachingStaff.length} orang` : peopleFailed ? 'Data tidak tersedia' : 'Memuat data…'}</small>
             </div>
-            <Link className="btn ghost" href="/pengajar">Kelola</Link>
+            <Link className="btn ghost" href="/teachers">Kelola</Link>
           </div>
           {teachingStaff.slice(0, 5).map(person => (
             <div className="li" key={person.id}>
@@ -303,7 +303,7 @@ export function DashboardTemplate() {
             </div>
           ))}
           {people && !teachingStaff.length && <p className="muted">Belum ada pengajar aktif.</p>}
-          {people && teachingStaff.length > 5 && <Link className="more" href="/pengajar">Lihat semua pengajar</Link>}
+          {people && teachingStaff.length > 5 && <Link className="more" href="/teachers">Lihat semua pengajar</Link>}
         </div>
 
         <div className="card">
@@ -312,7 +312,7 @@ export function DashboardTemplate() {
               <h2>Karyawan aktif</h2>
               <small>{people ? `${employees.length} orang` : peopleFailed ? 'Data tidak tersedia' : 'Memuat data…'}</small>
             </div>
-            <Link className="btn ghost" href="/karyawan">Kelola</Link>
+            <Link className="btn ghost" href="/users">Kelola</Link>
           </div>
           {employees.slice(0, 5).map(person => (
             <div className="li" key={person.id}>
@@ -321,7 +321,7 @@ export function DashboardTemplate() {
             </div>
           ))}
           {people && !employees.length && <p className="muted">Belum ada karyawan aktif.</p>}
-          {people && employees.length > 5 && <Link className="more" href="/karyawan">Lihat semua karyawan</Link>}
+          {people && employees.length > 5 && <Link className="more" href="/users">Lihat semua karyawan</Link>}
         </div>
 
         <div className="card">

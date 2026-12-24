@@ -19,13 +19,13 @@ export const NAVIGATION_ITEMS = [
   {
     id: 'data',
     label: 'Data Anggota',
-    href: '/siswa',
+    href: '/students',
     icon: 'users',
     desc: 'Kelola data pelajar, pengajar, dan karyawan.',
     children: [
-      { id: 'pelajar', label: 'Pelajar', href: '/siswa' },
-      { id: 'pengajar', label: 'Pengajar', href: '/pengajar' },
-      { id: 'karyawan', label: 'Karyawan', href: '/karyawan' },
+      { id: 'pelajar', label: 'Pelajar', href: '/students' },
+      { id: 'pengajar', label: 'Pengajar', href: '/teachers' },
+      { id: 'karyawan', label: 'Karyawan', href: '/users' },
     ],
   },
   { id: 'jadwal', label: 'Jadwal', icon: 'cal', desc: 'Jadwal kelas dan pengajar.' },

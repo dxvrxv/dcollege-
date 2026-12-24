@@ -1,10 +1,10 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import FilterDialog from './FilterDialog';
-import ImportDialog from './ImportDialog';
-import StudentDetail from './StudentDetail';
-import StudentForm from './StudentForm';
+import { FilterDialog } from './FilterDialog';
+import { ImportDialog } from './ImportDialog';
+import { StudentDetail } from './StudentDetail';
+import { StudentForm } from './StudentForm';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { GRADE_LEVELS, STUDENT_TABLE, hasStudentDraft } from '@/lib/shared/constants';
 import { indonesianCollator, formatDate, getStudentGradeLevel, normalizeSearchText, ensurePhoneNumberLeadingZero } from '@/lib/shared/format';
@@ -16,7 +16,7 @@ import { showToast } from '@/lib/shared/feedback';
 
 const STUDENT_COLUMNS = [['nama_lengkap', 'Pelajar'], ['kelas', 'Tingkat Kelas'], ['nama_kelas', 'Nama Kelas'], ['pilihan_program_bimbel', 'Program'], ['tanggal_pendaftaran', 'Terdaftar']];
 
-export default function StudentPage() {
+export function StudentPage() {
   const [all, setAll] = useState([]);
   const [rfidByStudent, setRfidByStudent] = useState({});
   const [rfidLoadError, setRfidLoadError] = useState(false);

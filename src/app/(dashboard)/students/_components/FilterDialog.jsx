@@ -36,7 +36,7 @@ function Section({ id, filters, all, onToggle }) {
 }
 
 /* One popup contains every filter; selections apply to the underlying list immediately. */
-export default function FilterDialog({ filters, setFilters, all, count, onClose }) {
+export function FilterDialog({ filters, setFilters, all, count, onClose }) {
   const toggleFilterValue = (filterId, filterValue, isSelected) =>
     setFilters(currentFilters => ({
       ...currentFilters,

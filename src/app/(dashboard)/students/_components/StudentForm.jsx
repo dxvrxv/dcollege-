@@ -148,7 +148,7 @@ function CurrencyAmountInput({ value, onChange, ...rest }) {
 }
 
 /* A missing student record creates a new form with autosaved drafts; an existing record is edited. */
-export default function StudentForm({ student, schools, classNameSuggestions, onClose, onSaved, onDraftChange }) {
+export function StudentForm({ student, schools, classNameSuggestions, onClose, onSaved, onDraftChange }) {
   const isNew = !student;
   const studentId = student?.id ?? null;
   const [autoDate] = useState(getCurrentLocalDateTime);

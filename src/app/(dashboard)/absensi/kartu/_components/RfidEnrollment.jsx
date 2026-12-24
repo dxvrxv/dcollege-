@@ -21,7 +21,7 @@ async function postEnrollment(body) {
   return result;
 }
 
-export default function RfidEnrollment({ onClose, onDone }) {
+export function RfidEnrollment({ onClose, onDone }) {
   const [people, setPeople] = useState([]);
   const [loading, setLoading] = useState(true);
   const [target, setTarget] = useState('');
