@@ -1,7 +1,8 @@
-import { StudentPage } from './_components/StudentPage';
+import { PeoplePage } from '@/components/templates/PeoplePage';
+import { studentColumns } from '@/components/templates/columns/student-columns';
 
 export const metadata = { title: 'Students' };
 
 export default function StudentsPage() {
-  return <StudentPage />;
+  return <PeoplePage title="Students" columns={studentColumns} searchKey="name" role="student" />;
 }

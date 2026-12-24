@@ -30,15 +30,15 @@ export const NAVIGATION_ITEMS = [
   },
   { id: 'jadwal', label: 'Jadwal', icon: 'cal', desc: 'Jadwal kelas dan pengajar.' },
   {
-    id: 'absensi',
+    id: 'attendance',
     label: 'Absensi',
-    href: '/absensi/laporan',
+    href: '/attendance/reports',
     icon: 'check',
     desc: 'Kelola shift, kartu RFID, dan laporan kehadiran.',
     children: [
-      { id: 'shift', label: 'Shift', href: '/absensi/shift' },
-      { id: 'kartu', label: 'Data Kartu', href: '/absensi/kartu' },
-      { id: 'laporan', label: 'Laporan', href: '/absensi/laporan' },
+      { id: 'shift', label: 'Shift', href: '/attendance/shifts' },
+      { id: 'kartu', label: 'Data Kartu', href: '/attendance/cards' },
+      { id: 'laporan', label: 'Laporan', href: '/attendance/reports' },
     ],
   },
 ];

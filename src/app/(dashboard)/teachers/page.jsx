@@ -1,7 +1,8 @@
-import { PeoplePage } from '../_components/PeoplePage';
+import { PeoplePage } from '@/components/templates/PeoplePage';
+import { teacherColumns } from '@/components/templates/columns/teacher-columns';
 
 export const metadata = { title: 'Teachers' };
 
 export default function TeachersPage() {
-  return <PeoplePage role="pengajar" title="Teachers" />;
+  return <PeoplePage title="Teachers" columns={teacherColumns} searchKey="name" role="pengajar" />;
 }

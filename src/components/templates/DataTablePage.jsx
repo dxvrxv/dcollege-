@@ -56,7 +56,7 @@ export function DataTablePage({
   };
 
   return (
-    <main className="mx-auto w-full max-w-7xl p-6">
+    <section className="mx-auto w-full max-w-7xl p-6">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
       </div>
@@ -98,6 +98,6 @@ export function DataTablePage({
           <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />
         </div>
       </Card>
-    </main>
+    </section>
   );
 }

@@ -22,7 +22,7 @@ export function DashboardLayout({ children }) {
   const [dataPreference, setDataPreference] = useLocalStorage(APP_CONFIG.storage.dataNavigation, 'open');
   const [attendancePreference, setAttendancePreference] = useLocalStorage(APP_CONFIG.storage.attendanceNavigation, 'open');
   const dataOpen = dataPreference === 'open';
-  const absensiOpen = attendancePreference === 'open';
+  const attendanceOpen = attendancePreference === 'open';
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -47,10 +47,10 @@ export function DashboardLayout({ children }) {
     const inDataSection = dataNav?.children.some(child => pathname === child.href || pathname.startsWith(child.href + '/'));
     const next = !!inDataSection;
     setDataPreference(next ? 'open' : 'closed');
-    const absensiNav = NAVIGATION_ITEMS.find(item => item.id === 'absensi');
-    const inAbsensiSection = absensiNav?.children.some(child => pathname === child.href || pathname.startsWith(child.href + '/'));
-    const nextAbsensi = !!inAbsensiSection;
-    setAttendancePreference(nextAbsensi ? 'open' : 'closed');
+    const attendanceNav = NAVIGATION_ITEMS.find(item => item.id === 'attendance');
+    const inAttendanceSection = attendanceNav?.children.some(child => pathname === child.href || pathname.startsWith(child.href + '/'));
+    const nextAttendance = !!inAttendanceSection;
+    setAttendancePreference(nextAttendance ? 'open' : 'closed');
   }, [pathname, setAttendancePreference, setDataPreference]);
 
   // Close the mobile menu after navigation; the nav-open body class controls its CSS.
@@ -89,7 +89,7 @@ export function DashboardLayout({ children }) {
         setNavOpen={setNavOpen}
         dataOpen={dataOpen}
         setDataOpen={nextOpen => setDataPreference(nextOpen ? 'open' : 'closed')}
-        attendanceOpen={absensiOpen}
+        attendanceOpen={attendanceOpen}
         setAttendanceOpen={nextOpen => setAttendancePreference(nextOpen ? 'open' : 'closed')}
         theme={theme}
         onThemeToggle={flip}
