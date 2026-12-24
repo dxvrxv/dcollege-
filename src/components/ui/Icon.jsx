@@ -23,7 +23,7 @@ export const PATHS = {
   right: '<path d="m9 18 6-6-6-6"/>',
 };
 
-export default function Icon({ name, size = 18 }) {
+export function Icon({ name, size = 18 }) {
   return (
     <svg
       className="i"

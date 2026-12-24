@@ -1,6 +1,6 @@
 'use client';
-import Icon from '@/components/Icon';
-import Dialog from '@/components/ui/Dialog';
+import { Icon } from '@/components/ui/Icon';
+import { Dialog } from '@/components/ui/Dialog';
 import { supabaseClient } from '@/lib/shared/supabase';
 import { STUDENT_TABLE } from '@/lib/shared/constants';
 import { formatDate, formatPhoneNumber, getStudentGradeLevel, formatIndonesianCurrency, ensurePhoneNumberLeadingZero } from '@/lib/shared/format';

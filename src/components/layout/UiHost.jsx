@@ -1,11 +1,11 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Dialog from './ui/Dialog';
+import { Dialog } from '@/components/ui/Dialog';
 import { subscribeToUiEvents } from '@/lib/shared/feedback';
 import { Button } from '@/components/ui/Button';
 
 /* Render toast notifications and confirmation dialogs raised by shared feedback helpers. */
-export default function UiHost() {
+export function UiHost() {
   const [toasts, setToasts] = useState([]);
   const [confirm, setConfirm] = useState(null);
   const toastSequence = useRef(0);

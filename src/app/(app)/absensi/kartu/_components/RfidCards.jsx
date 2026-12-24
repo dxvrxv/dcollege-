@@ -1,10 +1,10 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Icon from '@/components/Icon';
+import { Icon } from '@/components/ui/Icon';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { ROLE_LABELS } from '@/lib/attendance';
 import { requestConfirmation, showToast } from '@/lib/shared/feedback';
-import Dialog from '@/components/ui/Dialog';
+import { Dialog } from '@/components/ui/Dialog';
 
 function normalizeUid(value) {
   return String(value || '').trim().replace(/[\s:-]/g, '').toUpperCase();

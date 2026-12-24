@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
-import Icon from '@/components/Icon';
-import Dialog from '@/components/ui/Dialog';
+import { Icon } from '@/components/ui/Icon';
+import { Dialog } from '@/components/ui/Dialog';
 import { STUDENT_FILTER_DEFINITIONS, STUDENT_FILTER_IDS, createEmptyStudentFilters, getStudentFilterOptions } from '@/lib/students/filters';
 
 function Section({ id, filters, all, onToggle }) {

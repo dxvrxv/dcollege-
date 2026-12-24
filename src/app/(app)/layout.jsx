@@ -1,5 +1,5 @@
-import AppShell from '@/components/AppShell';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
 
 export default function AppLayout({ children }) {
-  return <AppShell>{children}</AppShell>;
+  return <DashboardLayout>{children}</DashboardLayout>;
 }

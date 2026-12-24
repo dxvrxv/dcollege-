@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
-export default function Dialog({ onClose, className, label, backdrop = false, locked = false, children }) {
+export function Dialog({ onClose, className, label, backdrop = false, locked = false, children }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {

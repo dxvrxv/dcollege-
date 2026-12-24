@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Icon from '@/components/Icon';
-import Dialog from '@/components/ui/Dialog';
+import { Icon } from '@/components/ui/Icon';
+import { Dialog } from '@/components/ui/Dialog';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { STUDENT_TABLE } from '@/lib/shared/constants';
 import { showToast } from '@/lib/shared/feedback';

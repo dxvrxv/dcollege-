@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Icon from '@/components/Icon';
+import { Icon } from '@/components/ui/Icon';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { CHECK_IN_STATUS_LABELS, CHECK_OUT_STATUS_LABELS, ROLE_LABELS, addDaysToDate, formatAttendanceDuration, exportAttendanceXlsx, formatAttendanceDate, formatAttendanceTime, formatShiftTimeRange, getTodayDateString } from '@/lib/attendance';
 import { showToast } from '@/lib/shared/feedback';

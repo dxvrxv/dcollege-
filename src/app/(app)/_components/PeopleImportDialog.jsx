@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
-import Icon from '@/components/Icon';
-import Dialog from '@/components/ui/Dialog';
+import { Icon } from '@/components/ui/Icon';
+import { Dialog } from '@/components/ui/Dialog';
 import { supabaseClient } from '@/lib/shared/supabase';
 import { downloadPeopleTemplate, makePeoplePlan, parsePeopleSheet } from '@/lib/people/excel';
 import { loadXLSX } from '@/lib/shared/xlsx';

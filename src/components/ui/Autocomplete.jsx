@@ -40,7 +40,7 @@ function Marked({ name, matchedWordLengths }) {
   });
 }
 
-export default function Autocomplete({ value, onChange, getList, max = 50, ...inputProps }) {
+export function Autocomplete({ value, onChange, getList, max = 50, ...inputProps }) {
   const id = useId();
   const boxRef = useRef(null);
   const [items, setItems] = useState([]);

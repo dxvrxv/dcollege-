@@ -13,7 +13,7 @@ const getNextUrl = () => {
   return /^\/(?!\/)[\w\-\/]*(\?[\w=&%-]*)?$/.test(requestedUrl) ? requestedUrl : '/';
 };
 
-export default function LoginForm() {
+export function LoginTemplate() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

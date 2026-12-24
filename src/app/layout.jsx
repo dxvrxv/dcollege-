@@ -1,6 +1,6 @@
 import { Geist } from 'next/font/google';
 import './globals.css';
-import UiHost from '@/components/UiHost';
+import { UiHost } from '@/components/layout/UiHost';
 import { THEME_INIT_SCRIPT } from '@/lib/shared/theme';
 import { APP_CONFIG } from '@/lib/shared/app-config';
 

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import Icon from './Icon';
+import { Icon } from '@/components/ui/Icon';
 import { supabaseClient } from '@/lib/shared/supabase';
 import { NAVIGATION_ITEMS, isNavigationItemActive } from '@/lib/shared/constants';
 import { getCurrentTheme, applyTheme } from '@/lib/shared/theme';
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/Button';
 
 /* Shared sidebar, mobile top bar, and auth guard. Protected page content requires a session.
    Supabase row-level security remains responsible for protecting database access. */
-export default function AppShell({ children }) {
+export function DashboardLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
   const [ready, setReady] = useState(false);

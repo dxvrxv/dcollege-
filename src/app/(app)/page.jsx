@@ -1,7 +1,7 @@
-import Dashboard from '@/components/Dashboard';
+import { DashboardTemplate } from '@/components/templates/DashboardTemplate';
 
 export const metadata = { title: 'Dashboard' };
 
 export default function Page() {
-  return <Dashboard />;
+  return <DashboardTemplate />;
 }

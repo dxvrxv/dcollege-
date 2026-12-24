@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import Icon from './Icon';
+import { Icon } from '@/components/ui/Icon';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { GRADE_LEVELS, NAVIGATION_ITEMS, STUDENT_TABLE } from '@/lib/shared/constants';
 import { formatDate, getStudentGradeLevel, formatIndonesianCurrency } from '@/lib/shared/format';
@@ -58,7 +58,7 @@ function makeBuckets(mode, dates) {
   };
 }
 
-export default function Dashboard() {
+export function DashboardTemplate() {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [people, setPeople] = useState(null);

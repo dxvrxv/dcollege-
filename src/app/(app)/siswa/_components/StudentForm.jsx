@@ -1,9 +1,9 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import Autocomplete from '@/components/Autocomplete';
-import Icon from '@/components/Icon';
-import Dialog from '@/components/ui/Dialog';
+import { Autocomplete } from '@/components/ui/Autocomplete';
+import { Icon } from '@/components/ui/Icon';
+import { Dialog } from '@/components/ui/Dialog';
 import { supabaseClient } from '@/lib/shared/supabase';
 import { STUDENT_DRAFT_STORAGE_KEY, GRADE_LEVELS, STUDENT_TABLE } from '@/lib/shared/constants';
 import { formatNumericAmount, formatPhoneNumber, getStudentGradeLevel, parseNumericAmount, formatIndonesianCurrency, ensurePhoneNumberLeadingZero } from '@/lib/shared/format';
