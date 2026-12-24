@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Modal from './Modal';
+import Dialog from './ui/Dialog';
 import { subscribe } from '@/lib/ui';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/Button';
 
 /* Menampilkan toast dan dialog konfirmasi yang dipicu toast()/ask() dari lib/ui.js */
 export default function UiHost() {
@@ -39,13 +39,13 @@ export default function UiHost() {
         ))}
       </div>
       {confirm && (
-        <Modal className="dlg" onClose={() => answer(false)}>
+        <Dialog className="dlg" onClose={() => answer(false)}>
           <p>{confirm.msg}</p>
           <div className="row">
             <Button variant="outline" className="btn ghost" onClick={() => answer(false)}>Batal</Button>
             <Button variant="destructive" className="btn danger" onClick={() => answer(true)}>{confirm.ok}</Button>
           </div>
-        </Modal>
+        </Dialog>
       )}
     </>
   );

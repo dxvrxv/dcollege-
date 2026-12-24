@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Icon from '../Icon';
-import Modal from '../Modal';
+import Icon from '@/components/Icon';
+import Dialog from '@/components/ui/Dialog';
 import { db, fetchAll } from '@/lib/supabase';
 import { TABLE } from '@/lib/constants';
 import { toast } from '@/lib/ui';
@@ -182,7 +182,7 @@ export default function RfidEnrollment({ onClose, onDone }) {
   }
 
   return (
-    <Modal className="drawer" label="Tambah kartu RFID" onClose={cancelScan}>
+    <Dialog className="drawer" label="Tambah kartu RFID" onClose={cancelScan}>
       <div className="df">
         <header className="dh">
           <h2>Tambah kartu RFID</h2>
@@ -235,6 +235,6 @@ export default function RfidEnrollment({ onClose, onDone }) {
           <button type="button" className="btn ghost" onClick={cancelScan}>Tutup</button>
         </footer>
       </div>
-    </Modal>
+    </Dialog>
   );
 }

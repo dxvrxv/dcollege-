@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Icon from '../Icon';
+import Icon from '@/components/Icon';
 import FilterDialog from './FilterDialog';
 import ImportDialog from './ImportDialog';
 import SiswaDetail from './SiswaDetail';

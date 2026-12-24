@@ -1,4 +1,4 @@
-import AbsensiPage from '@/components/absensi/AbsensiPage';
+import AbsensiPage from './AbsensiPage';
 import { Suspense } from 'react';
 
 export const metadata = { title: 'Laporan Absensi' };

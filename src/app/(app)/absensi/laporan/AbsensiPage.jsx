@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Icon from '../Icon';
+import Icon from '@/components/Icon';
 import { db, fetchAll } from '@/lib/supabase';
 import { IN_LABEL, OUT_LABEL, ROLE_LABEL, addDays, durasi, exportAbsensi, fmtDay, hhmm, shiftRange, todayStr } from '@/lib/attendance';
 import { toast } from '@/lib/ui';

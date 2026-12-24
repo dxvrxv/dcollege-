@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
-import Icon from '../Icon';
-import Modal from '../Modal';
+import Icon from '@/components/Icon';
+import Dialog from '@/components/ui/Dialog';
 import { FD, IDS, emptyFilters, optsOf } from '@/lib/siswa-filters';
 
 function Section({ id, filters, all, onToggle }) {
@@ -46,7 +46,7 @@ export default function FilterDialog({ filters, setFilters, all, count, onClose 
     });
 
   return (
-    <Modal className="dlg fdlg" label="Filter pelajar" backdrop onClose={onClose}>
+    <Dialog className="dlg fdlg" label="Filter pelajar" backdrop onClose={onClose}>
       <header className="fh">
         <h2>Filter</h2>
         <button type="button" className="icon-btn" aria-label="Tutup" onClick={onClose}><Icon name="x" /></button>
@@ -70,6 +70,6 @@ export default function FilterDialog({ filters, setFilters, all, count, onClose 
         <button type="button" className="btn ghost" onClick={() => setFilters(emptyFilters())}>Hapus semua filter</button>
         <button type="button" className="btn" onClick={onClose}>Selesai · {count} pelajar</button>
       </footer>
-    </Modal>
+    </Dialog>
   );
 }

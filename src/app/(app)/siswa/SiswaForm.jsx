@@ -1,9 +1,9 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import Autocomplete from '../Autocomplete';
-import Icon from '../Icon';
-import Modal from '../Modal';
+import Autocomplete from '@/components/Autocomplete';
+import Icon from '@/components/Icon';
+import Dialog from '@/components/ui/Dialog';
 import { db } from '@/lib/supabase';
 import { DRAFT_KEY, KELAS, TABLE } from '@/lib/constants';
 import { fmtNum, fmtPhone, kelasOf, num, rupiah, tel } from '@/lib/format';
@@ -257,7 +257,7 @@ export default function SiswaForm({ student, schools, kelasNames, onClose, onSav
   );
 
   return (
-    <Modal className="drawer" onClose={onClose}>
+    <Dialog className="drawer" onClose={onClose}>
       <form
         className="df"
         onSubmit={submit}
@@ -428,6 +428,6 @@ export default function SiswaForm({ student, schools, kelasNames, onClose, onSav
           <button className="btn" disabled={saving}>Simpan</button>
         </footer>
       </form>
-    </Modal>
+    </Dialog>
   );
 }

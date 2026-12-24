@@ -9,7 +9,7 @@ import { getTheme, setTheme } from '@/lib/theme';
 import { APP_CONFIG } from '@/lib/config';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/Button';
 
 /* Sidebar + top bar mobile + auth guard. Tanpa sesi login, isi halaman tidak ditampilkan.
    Keamanan data tetap bertumpu pada RLS di Supabase (supabase/security.sql). */

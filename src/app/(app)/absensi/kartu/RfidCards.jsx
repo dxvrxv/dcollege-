@@ -1,10 +1,10 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Icon from '../Icon';
+import Icon from '@/components/Icon';
 import { db, fetchAll } from '@/lib/supabase';
 import { ROLE_LABEL } from '@/lib/attendance';
 import { ask, toast } from '@/lib/ui';
-import Modal from '../Modal';
+import Dialog from '@/components/ui/Dialog';
 
 function normalizeUid(value) {
   return String(value || '').trim().replace(/[\s:-]/g, '').toUpperCase();
@@ -139,7 +139,7 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
         </table>
       </div>
       {selected && (
-        <Modal
+        <Dialog
           className="drawer"
           label={`${editingCard ? 'Edit' : 'Detail'} kartu ${selected.nama}`}
           onClose={() => {
@@ -221,7 +221,7 @@ export default function RfidCards({ query = '', refreshToken, onChanged }) {
               </footer>
             )}
           </div>
-        </Modal>
+        </Dialog>
       )}
     </section>
   );

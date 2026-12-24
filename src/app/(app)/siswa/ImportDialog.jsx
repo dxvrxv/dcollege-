@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
-import Icon from '../Icon';
-import Modal from '../Modal';
+import Icon from '@/components/Icon';
+import Dialog from '@/components/ui/Dialog';
 import { db } from '@/lib/supabase';
 import { TABLE } from '@/lib/constants';
 import { blankStudent, downloadTemplate, loadXLSX, makePlan, mergeFees, parseSheet } from '@/lib/excel';
@@ -166,9 +166,9 @@ export default function ImportDialog({ all, onClose, onDone }) {
   }
 
   return (
-    <Modal className="dlg idlg" label="Impor pelajar dari Excel" backdrop locked={busy} onClose={onClose}>
+    <Dialog className="dlg idlg" label="Impor pelajar dari Excel" backdrop locked={busy} onClose={onClose}>
       {body}
       {input}
-    </Modal>
+    </Dialog>
   );
 }

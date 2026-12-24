@@ -1,4 +1,4 @@
-import KartuPage from '@/components/absensi/KartuPage';
+import KartuPage from './KartuPage';
 
 export const metadata = { title: 'Data Kartu RFID' };
 

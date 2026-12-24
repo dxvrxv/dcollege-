@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import Icon from '../Icon';
-import Modal from '../Modal';
+import Icon from '@/components/Icon';
+import Dialog from '@/components/ui/Dialog';
 import { db } from '@/lib/supabase';
 import { ask, toast } from '@/lib/ui';
 
@@ -152,7 +152,7 @@ export default function ShiftPage() {
       </section>
 
       {selected && (
-        <Modal className="drawer" label={`Detail shift ${selected.nama_shift}`} onClose={() => setSelected(null)}>
+        <Dialog className="drawer" label={`Detail shift ${selected.nama_shift}`} onClose={() => setSelected(null)}>
           <div className="df">
             <header className="dh">
               <div className="vh">
@@ -177,11 +177,11 @@ export default function ShiftPage() {
               <button type="button" className="btn" onClick={editSelected}><Icon name="edit" size={16} />Edit</button>
             </footer>
           </div>
-        </Modal>
+        </Dialog>
       )}
 
       {formOpen && (
-        <Modal className="drawer" label={`${editingId ? 'Edit' : 'Tambah'} shift`} onClose={() => !saving && reset()}>
+        <Dialog className="drawer" label={`${editingId ? 'Edit' : 'Tambah'} shift`} onClose={() => !saving && reset()}>
           <form className="df" onSubmit={save}>
             <header className="dh">
               <h2>{editingId ? 'Edit Shift' : 'Tambah Shift'}</h2>
@@ -219,7 +219,7 @@ export default function ShiftPage() {
               </button>
             </footer>
           </form>
-        </Modal>
+        </Dialog>
       )}
     </>
   );

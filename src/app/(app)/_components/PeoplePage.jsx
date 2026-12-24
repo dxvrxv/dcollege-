@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Icon from '../Icon';
-import Modal from '../Modal';
+import Icon from '@/components/Icon';
+import Dialog from '@/components/ui/Dialog';
 import { db, fetchAll } from '@/lib/supabase';
 import { ask, toast } from '@/lib/ui';
 import { OPT } from '@/lib/siswa-config';
@@ -235,7 +235,7 @@ export default function PeoplePage({ role, title }) {
       </div>
 
       {viewing && (
-        <Modal className="drawer" label={`Detail ${title.toLowerCase()}`} onClose={() => setViewing(null)}>
+        <Dialog className="drawer" label={`Detail ${title.toLowerCase()}`} onClose={() => setViewing(null)}>
           <div className="df">
             <header className="dh">
               <div className="vh">
@@ -282,11 +282,11 @@ export default function PeoplePage({ role, title }) {
               }}><Icon name="edit" size={16} />Edit</button>
             </footer>
           </div>
-        </Modal>
+        </Dialog>
       )}
 
       {editing && (
-        <Modal className="drawer" label={`${editing.id ? 'Edit' : 'Tambah'} ${title.toLowerCase()}`} onClose={() => !saving && setEditing(null)}>
+        <Dialog className="drawer" label={`${editing.id ? 'Edit' : 'Tambah'} ${title.toLowerCase()}`} onClose={() => !saving && setEditing(null)}>
           <form className="df" onSubmit={submit} key={editing.id || 'new'}>
             <header className="dh">
               <h2>{editing.id ? 'Edit' : 'Tambah'} {title.toLowerCase()}</h2>
@@ -383,7 +383,7 @@ export default function PeoplePage({ role, title }) {
               <button type="submit" className="btn" disabled={saving}>{saving ? 'Menyimpan…' : 'Simpan'}</button>
             </footer>
           </form>
-        </Modal>
+        </Dialog>
       )}
     </>
   );

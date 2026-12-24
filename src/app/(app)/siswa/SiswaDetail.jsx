@@ -1,6 +1,6 @@
 'use client';
-import Icon from '../Icon';
-import Modal from '../Modal';
+import Icon from '@/components/Icon';
+import Dialog from '@/components/ui/Dialog';
 import { db } from '@/lib/supabase';
 import { TABLE } from '@/lib/constants';
 import { fmtDate, fmtPhone, kelasOf, rupiah, tel } from '@/lib/format';
@@ -61,7 +61,7 @@ export default function SiswaDetail({ s, rfid, rfidLoadError, onClose, onEdit, o
   }
 
   return (
-    <Modal className="drawer" label="Detail pelajar" onClose={onClose}>
+    <Dialog className="drawer" label="Detail pelajar" onClose={onClose}>
       <div className="df">
         <header className="dh">
           <div className="vh">
@@ -144,6 +144,6 @@ export default function SiswaDetail({ s, rfid, rfidLoadError, onClose, onEdit, o
           <button type="button" className="btn" onClick={onEdit}><Icon name="edit" size={16} />Edit</button>
         </footer>
       </div>
-    </Modal>
+    </Dialog>
   );
 }
