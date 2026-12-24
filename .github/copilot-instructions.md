@@ -1,44 +1,37 @@
-# Next.js Project Structure Rules
+# Next.js Project Structure Rules (English filenames only)
 
-## Folder Structure
-- `components/ui/` — primitives only. One component per file, PascalCase.
-  Examples: `Button.jsx`, `Card.jsx`, `Dialog.jsx`, `Input.jsx`, `Table.jsx`, `Select.jsx`, `Toolbar.jsx`, `SearchInput.jsx`, `FilterSelect.jsx`, `Pagination.jsx`
-  - NO nested folders inside `components/ui/`.
-  - NO business logic. Props + styling only.
-- `components/layout/` — shell/layout templates. PascalCase.
-  Examples: `DashboardLayout.jsx`, `Sidebar.jsx`, `Header.jsx`
-  - Must accept `{ children }` and render `<main>{children}</main>`.
-- `components/templates/` — composed page templates. PascalCase.
-  Examples: `DataTablePage.jsx`, `DataTable.jsx`
-- `components/templates/columns/` — per-entity column configs. kebab-case.
-  Examples: `user-columns.jsx`, `school-columns.jsx`, `student-columns.jsx`, `teacher-columns.jsx`, `subject-columns.jsx`
+## Folders
+- `src/components/ui/` — primitives, flat, PascalCase, one component per file.
+  Button, Card, Dialog, Input, Select, Table, TableHeader, TableBody, TableRow,
+  TableHead, TableCell, Toolbar, SearchInput, FilterSelect, Pagination.
+  No subfolders. No business logic.
+- `src/components/layout/` — shell: DashboardLayout, Sidebar, Header.
+  DashboardLayout accepts { children } and renders <main>{children}</main>.
+- `src/components/templates/` — composed templates:
+  DataTablePage, DataTable, FilterDialog, ImportDialog, PeoplePage,
+  StudentDetail, StudentForm, CardsPage, RfidCards, RfidEnrollment,
+  ReportsPage, ShiftsPage.
+- `src/components/templates/columns/` — kebab-case per entity:
+  user-columns.jsx, school-columns.jsx, student-columns.jsx,
+  teacher-columns.jsx, subject-columns.jsx.
 
-## App Router Rules
-- Pages live in `app/(dashboard)/<entity>/page.jsx` and must only compose templates.
-- `app/(dashboard)/layout.jsx` wraps children in `<DashboardLayout>`.
-- Never put UI primitives directly inside `app/`.
+## App Router
+- Routes: `src/app/(dashboard)/<entity>/page.jsx`.
+- Attendance routes: `attendance/cards`, `attendance/reports`, `attendance/shifts`.
+- Every page.jsx is a thin wrapper that imports ONE template and renders it.
+- `src/app/(dashboard)/layout.jsx` wraps children in <DashboardLayout>.
+- No `_components/` folders inside `src/app/`. No UI primitives inside `src/app/`.
 
-## Component Rules
-- Use function components + named exports.
-- Import primitives from `@/components/ui/<Name>`.
-- Import templates from `@/components/templates/<Name>`.
-- Import layouts from `@/components/layout/<Name>`.
-- Use Tailwind CSS for styling.
-- No default exports except Next.js `page.jsx` / `layout.jsx`.
+## Naming
+- English filenames only. No Indonesian names (absensi, kartu, laporan, shift).
+- Components: PascalCase. Folders/columns: kebab-case.
+- Named exports only. Default exports only for page.jsx and layout.jsx.
 
-## DataTablePage Template Contract
-`DataTablePage` must accept:
-- `title: string`
-- `columns: Array<{ key: string, label: string }>`
-- `data: Array<object>`
-- `searchKey: string`
-- `filters?: Array<{ key: string, label: string, options: Array<{ value: string, label: string }> }>`
-- `onSearch?: (value: string) => void`
-- `onFilter?: (key: string, value: string) => void`
+## Imports
+- Use `@/` alias. Import UI from `@/components/ui/<Name>`,
+  layout from `@/components/layout/<Name>`, templates from `@/components/templates/<Name>`.
 
-## Reuse Rule
-To add a new entity page (users, schools, students, teachers, subjects):
-1. Create `components/templates/columns/<entity>-columns.jsx` exporting `<entity>Columns`.
-2. Create `app/(dashboard)/<entity>/page.jsx` that renders `<DataTablePage>`.
-3. Do NOT duplicate search/filter/table logic — reuse `DataTablePage`.
-4. Do NOT create new files in `components/ui/` unless the primitive is truly generic.
+## Reuse
+- students/teachers/users pages all use <PeoplePage>.
+- FilterDialog and ImportDialog are generic and shared.
+- Do NOT duplicate search/filter/table logic.
