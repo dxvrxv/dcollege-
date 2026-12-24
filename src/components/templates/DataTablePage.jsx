@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/ui/Card';
-import { FilterSelect } from '@/components/ui/FilterSelect';
+import { Icon } from '@/components/ui/Icon';
 import { Pagination } from '@/components/ui/Pagination';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Table } from '@/components/ui/Table';
@@ -12,6 +12,7 @@ import { TableHead } from '@/components/ui/TableHead';
 import { TableHeader } from '@/components/ui/TableHeader';
 import { TableRow } from '@/components/ui/TableRow';
 import { Toolbar } from '@/components/ui/Toolbar';
+import { FilterDialog } from '@/components/templates/FilterDialog';
 
 export function DataTablePage({
   title,
@@ -32,20 +33,21 @@ export function DataTablePage({
 }) {
   const [searchValue, setSearchValue] = useState('');
   const [filterValues, setFilterValues] = useState({});
+  const [filterOpen, setFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
   const pageSize = 10;
   const availableFilters = useMemo(
     () => filters ?? columns.map(column => {
-      const values = [...new Set(data.flatMap(row => {
-        const value = row[column.key];
-        return Array.isArray(value) ? value.map(String) : value == null || value === '' ? [] : [String(value)];
-      }))].sort((first, second) => first.localeCompare(second));
-      return values.length > 1 && values.length <= 25 ? {
-        key: column.key,
-        label: column.label,
-        options: values.map(value => ({ value, label: value })),
-      } : null;
-    }).filter(Boolean),
+        const values = [...new Set(data.flatMap(row => {
+          const value = row[column.key];
+          return Array.isArray(value) ? value.map(String) : value == null || value === '' ? [] : [String(value)];
+        }))].sort((first, second) => first.localeCompare(second));
+        return values.length > 1 ? {
+          key: column.key,
+          label: column.label,
+          options: values.map(value => ({ value, label: value })),
+        } : null;
+      }).filter(Boolean),
     [columns, data, filters],
   );
 
@@ -61,11 +63,11 @@ export function DataTablePage({
         .toLowerCase();
       const matchesSearch = !searchValue || searchText.includes(searchValue.toLowerCase());
       const matchesFilters = availableFilters.every(filter => {
-        const value = filterValues[filter.key];
+        const selectedValues = filterValues[filter.key] || [];
+        if (!selectedValues.length) return true;
         const rowValue = row[filter.key];
-        return !value || (Array.isArray(rowValue)
-          ? rowValue.some(item => String(item) === value)
-          : String(rowValue ?? '') === value);
+        const rowValues = Array.isArray(rowValue) ? rowValue.map(String) : [String(rowValue ?? '')];
+        return selectedValues.some(value => rowValues.includes(value));
       });
       return matchesSearch && matchesFilters;
     });
@@ -89,11 +91,25 @@ export function DataTablePage({
     onSearch?.(value);
   };
 
-  const handleFilter = (key, value) => {
-    setFilterValues(current => ({ ...current, [key]: value }));
+  const handleFilter = (key, value, checked) => {
+    const nextValues = checked
+      ? [...new Set([...(filterValues[key] || []), value])]
+      : (filterValues[key] || []).filter(selectedValue => selectedValue !== value);
+    setFilterValues(current => ({ ...current, [key]: nextValues }));
     setPage(1);
-    onFilter?.(key, value);
+    onFilter?.(key, nextValues);
   };
+
+  const resetFilters = () => {
+    setSearchValue('');
+    setFilterValues({});
+    setPage(1);
+    onSearch?.('');
+    availableFilters.forEach(filter => onFilter?.(filter.key, []));
+  };
+
+  const activeFilterCount = Object.values(filterValues).filter(values => values.length > 0).length;
+  const hasActiveFilters = Boolean(searchValue) || activeFilterCount > 0;
 
   return (
     <section className="w-full">
@@ -107,15 +123,14 @@ export function DataTablePage({
       <Card className="overflow-hidden">
         <Toolbar className="p-4">
           <SearchInput value={searchValue} onChange={handleSearch} placeholder={`Search ${title.toLowerCase()}...`} />
-          {availableFilters.map(filter => (
-            <FilterSelect
-              key={filter.key}
-              label={filter.label}
-              value={filterValues[filter.key] || ''}
-              options={filter.options}
-              onChange={event => handleFilter(filter.key, event.target.value)}
-            />
-          ))}
+          {availableFilters.length > 0 && (
+            <button type="button" className="btn ghost" onClick={() => setFilterOpen(true)} aria-haspopup="dialog">
+              <Icon name="filter" size={16} />
+              Filter
+              {activeFilterCount > 0 && <b>{activeFilterCount}</b>}
+            </button>
+          )}
+          {hasActiveFilters && <button type="button" className="btn ghost" onClick={resetFilters}>Reset</button>}
         </Toolbar>
         <Table>
           <TableHeader>
@@ -156,6 +171,17 @@ export function DataTablePage({
           <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />
         </div>
       </Card>
+      {filterOpen && (
+        <FilterDialog
+          title={title}
+          filters={availableFilters}
+          values={filterValues}
+          count={filteredData.length}
+          onToggle={handleFilter}
+          onClear={resetFilters}
+          onClose={() => setFilterOpen(false)}
+        />
+      )}
     </section>
   );
 }
