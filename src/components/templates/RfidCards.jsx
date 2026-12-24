@@ -1,16 +1,18 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { ROLE_LABELS } from '@/lib/attendance';
 import { requestConfirmation, showToast } from '@/lib/shared/feedback';
 import { Dialog } from '@/components/ui/Dialog';
+import { DataTable } from '@/components/templates/DataTable';
+import { rfidCardColumns } from '@/components/templates/columns/rfid-card-columns';
 
 function normalizeUid(value) {
   return String(value || '').trim().replace(/[\s:-]/g, '').toUpperCase();
 }
 
-export function RfidCards({ query = '', refreshToken, onChanged }) {
+export function RfidCards({ columns = rfidCardColumns, refreshToken, onChanged }) {
   const [cards, setCards] = useState([]);
   const [status, setStatus] = useState('loading');
   const [refreshing, setRefreshing] = useState(false);
@@ -45,10 +47,12 @@ export function RfidCards({ query = '', refreshToken, onChanged }) {
     load();
   }, [load, refreshToken]);
 
-  const rows = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return cards.filter(card => !needle || `${card.nama || ''} ${card.rfid_uid || ''}`.toLowerCase().includes(needle));
-  }, [cards, query]);
+  const tableData = cards.map(card => ({
+    ...card,
+    name: card.nama || '',
+    roleLabel: ROLE_LABELS[card.role] || card.role || '-',
+    statusLabel: card.active ? 'Aktif' : 'Nonaktif',
+  }));
 
   async function saveCard(card) {
     const normalizedUid = normalizeUid(uidDraft);
@@ -95,49 +99,27 @@ export function RfidCards({ query = '', refreshToken, onChanged }) {
   }
 
   return (
-    <section className="card rfid-card-manager" aria-labelledby="rfid-cards-heading">
-      <header className="rfid-card-heading">
-        <div>
-          <h2 id="rfid-cards-heading">Kartu RFID terdaftar</h2>
-          <p className="muted">Menonaktifkan kartu juga menonaktifkan pengguna untuk absensi. Menghapus UID tidak menghapus data atau riwayat absensi.</p>
-        </div>
-        <button type="button" className="icon-btn" aria-label="Muat ulang daftar kartu" disabled={refreshing} onClick={load}>
-          <Icon name="refresh" />
-        </button>
-      </header>
-      <div className="tbl-wrap">
-        <table className="tbl att">
-          <thead>
-            <tr><th>Nama</th><th>Peran</th><th>UID kartu</th><th>Status kartu</th></tr>
-          </thead>
-          <tbody>
-            {status === 'error' ? (
-              <tr><td colSpan={4} className="empty">Daftar kartu tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang.</td></tr>
-            ) : status === 'loading' ? (
-              <tr><td colSpan={4} className="empty">Memuat daftar kartu…</td></tr>
-            ) : rows.length ? (
-              rows.map(card => (
-                  <tr
-                    key={card.id}
-                    data-id={card.id}
-                    tabIndex={0}
-                    onClick={() => openCard(card)}
-                    onKeyDown={event => {
-                      if (event.key === 'Enter' && event.target === event.currentTarget) openCard(card);
-                    }}
-                  >
-                    <td className="c-name"><b>{card.nama || '-'}</b></td>
-                    <td className="c-kelas"><span className="pill">{ROLE_LABELS[card.role] || card.role || '-'}</span></td>
-                    <td className="rfid-card-uid"><small>{card.rfid_uid}</small></td>
-                    <td className="c-kelas"><span className={card.active ? 'pill ok' : 'pill bad'}>{card.active ? 'Aktif' : 'Nonaktif'}</span></td>
-                  </tr>
-                ))
-            ) : (
-              <tr><td colSpan={4} className="empty">{cards.length ? 'Tidak ada kartu yang cocok dengan pencarian.' : 'Belum ada kartu RFID terdaftar.'}</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+    <>
+      <DataTable
+        title="Registered RFID cards"
+        description="Disabling a card also disables attendance access. Removing a UID keeps the person and attendance history."
+        columns={columns}
+        data={tableData}
+        searchKey="rfid_uid"
+        loading={status === 'loading'}
+        errorMessage={status === 'error' ? 'Card data could not be loaded. Check your connection and refresh.' : undefined}
+        emptyMessage={cards.length ? 'No cards match the search or filters.' : 'No RFID cards registered yet.'}
+        refreshing={refreshing}
+        onRefresh={load}
+        onRowClick={openCard}
+        renderCell={(card, column) => {
+          if (column.key === 'name') return <b>{card.name || '-'}</b>;
+          if (column.key === 'roleLabel') return <span className="pill">{card.roleLabel}</span>;
+          if (column.key === 'rfid_uid') return <small>{card.rfid_uid}</small>;
+          if (column.key === 'statusLabel') return <span className={card.active ? 'pill ok' : 'pill bad'}>{card.statusLabel}</span>;
+          return card[column.key] ?? '-';
+        }}
+      />
       {selected && (
         <Dialog
           className="drawer"
@@ -223,6 +205,6 @@ export function RfidCards({ query = '', refreshToken, onChanged }) {
           </div>
         </Dialog>
       )}
-    </section>
+    </>
   );
 }

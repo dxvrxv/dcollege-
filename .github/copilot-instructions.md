@@ -8,12 +8,14 @@
 - `src/components/layout/` — shell: DashboardLayout, Sidebar, Header.
   DashboardLayout accepts { children } and renders <main>{children}</main>.
 - `src/components/templates/` — composed templates:
-  DataTablePage, DataTable, FilterDialog, ImportDialog, PeoplePage,
-  StudentDetail, StudentForm, CardsPage, RfidCards, RfidEnrollment,
-  ReportsPage, ShiftsPage.
+  DataPage, DataTable, PeopleDataManager, StudentDataManager,
+  CardsDataManager, AttendanceReportDataManager, ShiftDataManager,
+  FilterDialog, ImportDialog, StudentDetail, StudentForm, RfidCards,
+  RfidEnrollment.
 - `src/components/templates/columns/` — kebab-case per entity:
-  user-columns.jsx, school-columns.jsx, student-columns.jsx,
-  teacher-columns.jsx, subject-columns.jsx.
+  staff-columns.jsx, school-columns.jsx, student-columns.jsx,
+  teacher-columns.jsx, subject-columns.jsx, rfid-card-columns.jsx,
+  attendance-columns.jsx, shift-columns.jsx.
 
 ## App Router
 - Routes: `src/app/(dashboard)/<entity>/page.jsx`.
@@ -32,6 +34,12 @@
   layout from `@/components/layout/<Name>`, templates from `@/components/templates/<Name>`.
 
 ## Reuse
-- students/teachers/users pages all use <PeoplePage>.
+- Every data-list route uses `<DataPage>`; configure it with `title`,
+  `columns`, `searchKey`, and a data `role` or data/loading callbacks.
+- People roles are `karyawan`, `pengajar`, `student`, `school`, and `subject`.
+  Attendance data roles are `cards`, `reports`, and `shifts`.
+- `DataTable` owns shared search, column-driven filters, pagination, refresh,
+  and Excel export. Import is supplied by the data source when supported.
 - FilterDialog and ImportDialog are generic and shared.
-- Do NOT duplicate search/filter/table logic.
+- Do NOT duplicate search/filter/table logic or create entity-specific page
+  templates; keep domain-specific forms and dialogs as reusable managers.

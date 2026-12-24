@@ -13,8 +13,31 @@ import { TableHeader } from '@/components/ui/TableHeader';
 import { TableRow } from '@/components/ui/TableRow';
 import { Toolbar } from '@/components/ui/Toolbar';
 import { FilterDialog } from '@/components/templates/FilterDialog';
+import { loadXLSX } from '@/lib/shared/xlsx';
+import { showToast } from '@/lib/shared/feedback';
 
-export function DataTablePage({
+async function exportVisibleData(rows, columns, title) {
+  if (!rows.length) {
+    showToast('Tidak ada data untuk diunduh', 'err');
+    return;
+  }
+  const XLSX = await loadXLSX();
+  if (!XLSX) return;
+  const values = rows.map(row => Object.fromEntries(columns.map(column => {
+    const rawValue = row[column.key];
+    const value = column.format ? column.format(rawValue, row) : rawValue;
+    return [column.label, Array.isArray(value) ? value.join(', ') : value ?? ''];
+  })));
+  const worksheet = XLSX.utils.json_to_sheet(values);
+  worksheet['!cols'] = columns.map(() => ({ wch: 22 }));
+  const workbook = XLSX.utils.book_new();
+  const sheetName = title.replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31).trim() || 'Data';
+  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+  XLSX.writeFile(workbook, `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  showToast(`${values.length} data diunduh`);
+}
+
+export function DataTable({
   title,
   columns,
   data,
@@ -30,9 +53,14 @@ export function DataTablePage({
   loading = false,
   errorMessage,
   emptyMessage = 'No data',
+  refreshing = false,
+  onRefresh,
+  onImport,
+  onExport,
+  initialFilters = {},
 }) {
   const [searchValue, setSearchValue] = useState('');
-  const [filterValues, setFilterValues] = useState({});
+  const [filterValues, setFilterValues] = useState(initialFilters);
   const [filterOpen, setFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
   const pageSize = 10;
@@ -118,7 +146,18 @@ export function DataTablePage({
           <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
           {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
         </div>
-        {headerActions && <div className="flex flex-wrap items-center gap-2">{headerActions}</div>}
+        <div className="flex flex-wrap items-center gap-2">
+          {onRefresh && (
+            <button type="button" className="icon-btn" aria-label="Refresh data" disabled={refreshing} onClick={onRefresh}>
+              <Icon name="refresh" />
+            </button>
+          )}
+          {onImport && <button type="button" className="btn ghost" onClick={onImport}><Icon name="up" />Import Excel</button>}
+          <button type="button" className="btn ghost" onClick={() => (onExport || (rows => exportVisibleData(rows, columns, title)))(filteredData)}>
+            <Icon name="down" />Export Excel
+          </button>
+          {headerActions}
+        </div>
       </div>
       <Card className="overflow-hidden">
         <Toolbar className="p-4">
@@ -156,7 +195,13 @@ export function DataTablePage({
                 onKeyDown={onRowClick ? event => event.key === 'Enter' && onRowClick(row) : undefined}
               >
                 {columns.map(column => (
-                  <TableCell key={column.key}>{renderCell ? renderCell(row, column) : row[column.key] ?? '-'}</TableCell>
+                  <TableCell key={column.key}>
+                    {renderCell
+                      ? renderCell(row, column)
+                      : Array.isArray(row[column.key])
+                        ? row[column.key].join(', ')
+                        : row[column.key] ?? '-'}
+                  </TableCell>
                 ))}
               </TableRow>
             ))}

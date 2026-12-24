@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import { DataTablePage } from '@/components/templates/DataTablePage';
+import { DataTable } from '@/components/templates/DataTable';
 import { StudentImportDialog } from '@/components/templates/StudentImportDialog';
 import { StudentDetail } from '@/components/templates/StudentDetail';
 import { StudentForm } from '@/components/templates/StudentForm';
@@ -12,14 +12,13 @@ import { exportStudentRowsToXlsx } from '@/lib/students/excel';
 import { JAMBI_SCHOOL_NAMES } from '@/lib/schools/jambi';
 import { showToast } from '@/lib/shared/feedback';
 
-export function StudentManagementPage({ title, columns, searchKey }) {
+export function StudentDataManager({ title, columns, searchKey }) {
   const [all, setAll] = useState([]);
   const [rfidByStudent, setRfidByStudent] = useState({});
   const [rfidLoadError, setRfidLoadError] = useState(false);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [visibleStudents, setVisibleStudents] = useState([]);
   const [viewId, setViewId] = useState(null);
   const [editing, setEditing] = useState(null); // null, 'new', or a student record
   const [importOpen, setImportOpen] = useState(false);
@@ -77,7 +76,6 @@ export function StudentManagementPage({ title, columns, searchKey }) {
     })),
     [all],
   );
-  const updateVisibleStudents = useCallback(rows => setVisibleStudents(rows), []);
 
   /* Suggestions combine the Jambi defaults with school names already used by students. */
   const schools = useMemo(() => {
@@ -117,7 +115,7 @@ export function StudentManagementPage({ title, columns, searchKey }) {
 
   return (
     <>
-      <DataTablePage
+      <DataTable
         title={title}
         columns={columns}
         data={tableData}
@@ -126,13 +124,13 @@ export function StudentManagementPage({ title, columns, searchKey }) {
         loading={status === 'loading'}
         errorMessage={status === 'error' ? 'Data tidak bisa dimuat. Periksa koneksi, lalu klik muat ulang.' : undefined}
         emptyMessage="Belum ada pelajar."
-        onVisibleData={updateVisibleStudents}
+        refreshing={refreshing}
+        onRefresh={load}
+        onImport={() => setImportOpen(true)}
+        onExport={rows => exportStudentRowsToXlsx(rows)}
         onRowClick={student => setViewId(student.id)}
         headerActions={
           <>
-            <button type="button" className="icon-btn" aria-label="Muat ulang" disabled={refreshing} onClick={load}><Icon name="refresh" /></button>
-            <button type="button" className="btn ghost" onClick={() => setImportOpen(true)}><Icon name="up" />Impor Excel</button>
-            <button type="button" className="btn ghost" onClick={() => exportStudentRowsToXlsx(visibleStudents)}><Icon name="down" />Unduh Excel</button>
             <button type="button" className="btn" data-draft={draftFlag ? '' : undefined} onClick={() => setEditing('new')}><Icon name="plus" />Tambah pelajar</button>
           </>
         }

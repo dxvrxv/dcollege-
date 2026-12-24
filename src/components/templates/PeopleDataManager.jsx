@@ -2,19 +2,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Dialog } from '@/components/ui/Dialog';
-import { DataTablePage } from '@/components/templates/DataTablePage';
+import { DataTable } from '@/components/templates/DataTable';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { STUDENT_TABLE } from '@/lib/shared/constants';
 import { requestConfirmation, showToast } from '@/lib/shared/feedback';
 import { PEOPLE_OPTIONS, TEACHER_SUBJECTS } from '@/lib/people/config';
 import { exportPeopleXlsx } from '@/lib/people/excel';
 import { ImportDialog as PeopleImportDialog } from '@/components/templates/ImportDialog';
-import { StudentManagementPage } from '@/components/templates/StudentManagementPage';
 
-function PeopleDirectoryPage({ role, title, columns, searchKey }) {
+function PeopleDirectoryManager({ role, title, columns, searchKey }) {
   const [people, setPeople] = useState([]);
   const [status, setStatus] = useState('loading');
-  const [visiblePeople, setVisiblePeople] = useState([]);
   const [viewing, setViewing] = useState(null);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -83,7 +81,6 @@ function PeopleDirectoryPage({ role, title, columns, searchKey }) {
     })),
     [people],
   );
-  const handleVisiblePeople = useCallback(rows => setVisiblePeople(rows), []);
   const canManagePeople = role === 'pengajar' || role === 'karyawan';
 
   async function submit(e) {
@@ -136,7 +133,7 @@ function PeopleDirectoryPage({ role, title, columns, searchKey }) {
 
   return (
     <>
-      <DataTablePage
+      <DataTable
         title={title}
         columns={columns}
         data={tableData}
@@ -144,19 +141,16 @@ function PeopleDirectoryPage({ role, title, columns, searchKey }) {
         description={status === 'loading' ? 'Memuat data…' : `${people.length} ${title.toLowerCase()}`}
         loading={status === 'loading'}
         errorMessage={status === 'error' ? 'Data tidak bisa dimuat. Periksa koneksi dan jalankan migrasi supabase/people-schema.sql.' : undefined}
-        emptyMessage={`Belum ada ${title.toLowerCase()}.`}
-        onVisibleData={handleVisiblePeople}
+        refreshing={refreshing}
+        onRefresh={load}
+        onImport={canManagePeople ? () => setImportOpen(true) : undefined}
+        onExport={canManagePeople ? rows => exportPeopleXlsx(rows, role) : undefined}
         onRowClick={canManagePeople ? row => {
           const selectedPerson = people.find(person => person.id === row.id);
           if (selectedPerson) setViewing(selectedPerson);
         } : undefined}
         headerActions={canManagePeople ? (
           <>
-            <button type="button" className="icon-btn" aria-label="Muat ulang" disabled={refreshing} onClick={load}>
-              <Icon name="refresh" />
-            </button>
-            <button type="button" className="btn ghost" onClick={() => setImportOpen(true)}><Icon name="up" />Impor Excel</button>
-            <button type="button" className="btn ghost" onClick={() => exportPeopleXlsx(visiblePeople, role)}><Icon name="down" />Unduh Excel</button>
             <button type="button" className="btn" onClick={() => setEditing({})}>
               <Icon name="plus" />Tambah {title.toLowerCase()}
             </button>
@@ -329,10 +323,6 @@ function PeopleDirectoryPage({ role, title, columns, searchKey }) {
   );
 }
 
-export function PeoplePage({ role, title, columns, searchKey }) {
-  if (role === 'student') {
-    return <StudentManagementPage title={title} columns={columns} searchKey={searchKey} />;
-  }
-
-  return <PeopleDirectoryPage role={role} title={title} columns={columns} searchKey={searchKey} />;
+export function PeopleDataManager({ role, title, columns, searchKey }) {
+  return <PeopleDirectoryManager role={role} title={title} columns={columns} searchKey={searchKey} />;
 }

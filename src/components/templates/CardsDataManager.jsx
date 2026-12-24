@@ -4,8 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { RfidCards } from '@/components/templates/RfidCards';
 import { RfidEnrollment } from '@/components/templates/RfidEnrollment';
 
-export function CardsPage() {
-  const [searchQuery, setSearchQuery] = useState('');
+export function CardsDataManager({ columns }) {
   const [open, setOpen] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
 
@@ -23,20 +22,7 @@ export function CardsPage() {
         </button>
       </div>
 
-      <div className="toolbar">
-        <div className="search">
-          <Icon name="search" />
-          <input
-            type="search"
-            placeholder="Cari nama atau UID kartu…"
-            aria-label="Cari kartu"
-            value={searchQuery}
-            onChange={event => setSearchQuery(event.target.value)}
-          />
-        </div>
-      </div>
-
-      <RfidCards query={searchQuery} refreshToken={refreshToken} onChanged={refresh} />
+      <RfidCards columns={columns} refreshToken={refreshToken} onChanged={refresh} />
 
       {open && (
         <RfidEnrollment

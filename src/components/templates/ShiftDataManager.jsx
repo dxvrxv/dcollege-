@@ -4,10 +4,12 @@ import { Icon } from '@/components/ui/Icon';
 import { Dialog } from '@/components/ui/Dialog';
 import { supabaseClient } from '@/lib/shared/supabase';
 import { requestConfirmation, showToast } from '@/lib/shared/feedback';
+import { DataTable } from '@/components/templates/DataTable';
+import { shiftColumns } from '@/components/templates/columns/shift-columns';
 
 const EMPTY = { nama_shift: '', start_time: '07:00', end_time: '15:00', tolerance_minutes: 10 };
 
-export function ShiftsPage() {
+export function ShiftDataManager({ columns = shiftColumns }) {
   const [rows, setRows] = useState([]);
   const [status, setStatus] = useState('loading');
   const [form, setForm] = useState(EMPTY);
@@ -104,52 +106,25 @@ export function ShiftsPage() {
 
   return (
     <>
-      <div className="head">
-        <div>
-          <h1>Shift</h1>
-          <p className="muted">Atur jam kerja dan toleransi keterlambatan untuk absensi.</p>
-        </div>
-        <button type="button" className="btn" onClick={() => openForm()}><Icon name="plus" />Tambah shift</button>
-      </div>
-
-      <section className="card tbl-wrap shift-table">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Nama Shift</th>
-                <th>Jam Masuk</th>
-                <th>Jam Pulang</th>
-                <th>Toleransi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {status === 'error' ? (
-                <tr><td colSpan={4} className="empty">Data shift tidak bisa dimuat.</td></tr>
-              ) : status === 'loading' ? (
-                <tr><td colSpan={4} className="empty">Memuat shift…</td></tr>
-              ) : rows.length ? (
-                rows.map(shiftRecord => (
-                  <tr
-                    key={shiftRecord.id}
-                    data-id={shiftRecord.id}
-                    tabIndex={0}
-                    onClick={() => setSelected(shiftRecord)}
-                    onKeyDown={event => {
-                      if (event.key === 'Enter' && event.target === event.currentTarget) setSelected(shiftRecord);
-                    }}
-                  >
-                    <td><b>{shiftRecord.nama_shift}</b></td>
-                    <td>{String(shiftRecord.start_time).slice(0, 5)}</td>
-                    <td>{String(shiftRecord.end_time).slice(0, 5)}</td>
-                    <td>{shiftRecord.tolerance_minutes ?? 0} menit</td>
-                  </tr>
-                ))
-              ) : (
-                <tr><td colSpan={4} className="empty">Belum ada shift. Tambahkan shift pertama.</td></tr>
-              )}
-            </tbody>
-          </table>
-      </section>
+      <DataTable
+        title="Shift"
+        description="Atur jam kerja dan toleransi keterlambatan untuk absensi."
+        columns={columns}
+        data={rows}
+        loading={status === 'loading'}
+        errorMessage={status === 'error' ? 'Data shift tidak bisa dimuat.' : undefined}
+        emptyMessage="Belum ada shift. Tambahkan shift pertama."
+        refreshing={status === 'loading'}
+        onRefresh={load}
+        onRowClick={setSelected}
+        headerActions={<button type="button" className="btn" onClick={() => openForm()}><Icon name="plus" />Tambah shift</button>}
+        renderCell={(shiftRecord, column) => {
+          if (column.key === 'nama_shift') return <b>{shiftRecord.nama_shift}</b>;
+          if (column.key === 'start_time' || column.key === 'end_time') return String(shiftRecord[column.key] || '').slice(0, 5);
+          if (column.key === 'tolerance_minutes') return `${shiftRecord.tolerance_minutes ?? 0} menit`;
+          return shiftRecord[column.key] ?? '-';
+        }}
+      />
 
       {selected && (
         <Dialog className="drawer" label={`Detail shift ${selected.nama_shift}`} onClose={() => setSelected(null)}>
