@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/ui/Card';
+import { Dialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { Pagination } from '@/components/ui/Pagination';
 import { SearchInput } from '@/components/ui/SearchInput';
@@ -211,12 +212,12 @@ export function DataTable({
 
   return (
     <section className="w-full">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+      <div className="head">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
-          {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
+          <h1>{title}</h1>
+          {description && <p className="muted">{description}</p>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="row">
           {onRefresh && (
             <button type="button" className="icon-btn" aria-label="Refresh data" disabled={refreshing} onClick={onRefresh}>
               <Icon name="refresh" />
@@ -229,9 +230,11 @@ export function DataTable({
           {headerActions}
         </div>
       </div>
-      <Card className="overflow-hidden">
-        <Toolbar className="p-4">
-          <SearchInput value={searchValue} onChange={handleSearch} placeholder={`Search ${title.toLowerCase()}...`} />
+      <Toolbar className="toolbar">
+        <div className="search">
+          <Icon name="search" />
+          <SearchInput value={searchValue} onChange={handleSearch} placeholder={`Search ${title.toLowerCase()}...`} aria-label={`Search ${title}`} />
+        </div>
           {availableFilters.length > 0 && (
             <button type="button" className="btn ghost" onClick={() => setFilterOpen(true)} aria-haspopup="dialog">
               <Icon name="filter" size={16} />
@@ -240,8 +243,9 @@ export function DataTable({
             </button>
           )}
           {hasActiveFilters && <button type="button" className="btn ghost" onClick={resetFilters}>Reset</button>}
-        </Toolbar>
-        <Table>
+      </Toolbar>
+      <Card className="card tbl-wrap">
+        <Table className="tbl">
           <TableHeader>
             <TableRow>
               {columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}
@@ -259,8 +263,8 @@ export function DataTable({
             ) : visibleRows.map((row, rowIndex) => (
               <TableRow
                 key={row.id ?? rowIndex}
+                data-id={onRowClick ? row.id ?? rowIndex : undefined}
                 tabIndex={onRowClick ? 0 : undefined}
-                className={onRowClick ? 'cursor-pointer hover:bg-slate-50' : ''}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 onKeyDown={onRowClick ? event => event.key === 'Enter' && onRowClick(row) : undefined}
               >
@@ -277,7 +281,7 @@ export function DataTable({
             ))}
             {!loading && !errorMessage && !visibleRows.length && (
               <TableRow>
-                <TableCell className="text-center text-slate-500" colSpan={columns.length}>{emptyMessage}</TableCell>
+                <TableCell className="empty" colSpan={columns.length}>{emptyMessage}</TableCell>
               </TableRow>
             )}
           </TableBody>
