@@ -1,13 +1,13 @@
 'use client';
 
-import { DataTable } from '@/components/data/DataTable';
+import { DataTable } from '@/components/DataTable';
 import { PeopleDataManager } from '@/components/data/PeopleDataManager';
 import { StudentDataManager } from '@/components/data/StudentDataManager';
 import { CardsDataManager } from '@/components/data/CardsDataManager';
 import { AttendanceReportDataManager } from '@/components/data/AttendanceReportDataManager';
 import { ShiftDataManager } from '@/components/data/ShiftDataManager';
 
-export function DataPage({ role, ...props }) {
+export function DataManager({ role, ...props }) {
   if (role === 'karyawan' || role === 'pengajar' || role === 'school' || role === 'subject') {
     return <PeopleDataManager role={role} {...props} />;
   }
@@ -26,5 +26,5 @@ export function DataPage({ role, ...props }) {
   if (Array.isArray(props.data) && Array.isArray(props.columns)) {
     return <DataTable {...props} />;
   }
-  throw new Error(`Unsupported DataPage role: ${String(role)}`);
+  throw new Error(`Unsupported DataManager role: ${String(role)}`);
 }

@@ -4,7 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Dialog } from '@/components/ui/Dialog';
 import { supabaseClient } from '@/lib/shared/supabase';
 import { requestConfirmation, showToast } from '@/lib/shared/feedback';
-import { DataTable } from '@/components/data/DataTable';
+import { DataTable } from '@/components/DataTable';
 import { shiftColumns } from '@/components/templates/columns/shift-columns';
 
 const EMPTY = { nama_shift: '', start_time: '07:00', end_time: '15:00', tolerance_minutes: 10 };

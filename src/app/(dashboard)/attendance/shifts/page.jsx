@@ -1,8 +1,8 @@
-import { DataPage } from '@/components/templates/DataPage';
+import { DataManager } from '@/components/DataManager';
 import { shiftColumns } from '@/components/templates/columns/shift-columns';
 
 export const metadata = { title: 'Shift Absensi' };
 
 export default function Page() {
-  return <DataPage title="Shifts" columns={shiftColumns} role="shifts" />;
+  return <DataManager title="Shifts" columns={shiftColumns} role="shifts" />;
 }

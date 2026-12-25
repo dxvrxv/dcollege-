@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Dialog } from '@/components/ui/Dialog';
-import { DataTable } from '@/components/data/DataTable';
+import { DataTable } from '@/components/DataTable';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { STUDENT_TABLE } from '@/lib/shared/constants';
 import { requestConfirmation, showToast } from '@/lib/shared/feedback';

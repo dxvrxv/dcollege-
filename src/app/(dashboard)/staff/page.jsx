@@ -1,8 +1,8 @@
-import { DataPage } from '@/components/templates/DataPage';
+import { DataManager } from '@/components/DataManager';
 import { staffColumns } from '@/components/templates/columns/staff-columns';
 
 export const metadata = { title: 'Staff' };
 
 export default function StaffPage() {
-  return <DataPage title="Staff" columns={staffColumns} searchKey="name" role="karyawan" />;
+  return <DataManager title="Staff" columns={staffColumns} searchKey="name" role="karyawan" />;
 }

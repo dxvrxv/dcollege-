@@ -5,7 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { CHECK_IN_STATUS_LABELS, CHECK_OUT_STATUS_LABELS, ROLE_LABELS, addDaysToDate, formatAttendanceDuration, exportAttendanceXlsx, formatAttendanceDate, formatAttendanceTime, formatShiftTimeRange, getTodayDateString } from '@/lib/attendance';
 import { showToast } from '@/lib/shared/feedback';
-import { DataTable } from '@/components/data/DataTable';
+import { DataTable } from '@/components/DataTable';
 import { attendanceColumns, absentAttendanceColumns } from '@/components/templates/columns/attendance-columns';
 
 const SELECT =

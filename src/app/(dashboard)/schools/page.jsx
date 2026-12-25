@@ -1,6 +1,6 @@
-import { DataPage } from '@/components/templates/DataPage';
+import { DataManager } from '@/components/DataManager';
 import { schoolColumns } from '@/components/templates/columns/school-columns';
 
 export default function SchoolsPage() {
-  return <DataPage title="Schools" columns={schoolColumns} searchKey="name" role="school" />;
+  return <DataManager title="Schools" columns={schoolColumns} searchKey="name" role="school" />;
 }

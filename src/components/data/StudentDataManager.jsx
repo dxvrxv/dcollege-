@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import { DataTable } from '@/components/data/DataTable';
+import { DataTable } from '@/components/DataTable';
 import { StudentImportDialog } from '@/components/data/StudentImportDialog';
 import { StudentDetail } from '@/components/data/StudentDetail';
 import { StudentForm } from '@/components/data/StudentForm';

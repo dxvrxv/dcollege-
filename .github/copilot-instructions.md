@@ -8,9 +8,11 @@
 - `src/components/layout/` — shell: DashboardLayout, Sidebar, Header.
   DashboardLayout accepts { children } and renders <main>{children}</main>.
 - `src/components/templates/` — composed templates:
-  DataPage, DashboardTemplate, LoginTemplate.
+  DashboardTemplate, LoginTemplate.
+- `src/components/DataManager.jsx` — shared data source/role entry point.
+- `src/components/DataTable.jsx` — shared configurable data table.
 - `src/components/data/` — reusable data-page managers and feature components.
-  All data-list routes enter through DataPage; shared table/search/filter and
+  All data-list routes enter through DataManager; shared table/search/filter and
   entity-specific editor/import behavior are composed from this folder.
 - `src/components/templates/columns/` — kebab-case per entity:
   staff-columns.jsx, school-columns.jsx, student-columns.jsx,
@@ -34,7 +36,7 @@
   layout from `@/components/layout/<Name>`, templates from `@/components/templates/<Name>`.
 
 ## Reuse
-- Every data-list route uses `<DataPage>`; configure it with `title`,
+- Every data-list route uses `<DataManager>`; configure it with `title`,
   `columns`, `searchKey`, and a data `role` or data/loading callbacks.
 - People roles are `karyawan`, `pengajar`, `student`, `school`, and `subject`.
   Attendance data roles are `cards`, `reports`, and `shifts`.
