@@ -5,7 +5,7 @@ import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { ROLE_LABELS } from '@/lib/attendance';
 import { requestConfirmation, showToast } from '@/lib/shared/feedback';
 import { Dialog } from '@/components/ui/Dialog';
-import { DataTable } from '@/components/templates/DataTable';
+import { DataTable } from '@/components/data/DataTable';
 import { rfidCardColumns } from '@/components/templates/columns/rfid-card-columns';
 
 function normalizeUid(value) {

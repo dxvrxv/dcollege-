@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import { RfidCards } from '@/components/templates/RfidCards';
-import { RfidEnrollment } from '@/components/templates/RfidEnrollment';
+import { RfidCards } from '@/components/data/RfidCards';
+import { RfidEnrollment } from '@/components/data/RfidEnrollment';
 
 export function CardsDataManager({ columns }) {
   const [open, setOpen] = useState(false);

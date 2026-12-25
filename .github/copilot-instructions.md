@@ -8,10 +8,10 @@
 - `src/components/layout/` — shell: DashboardLayout, Sidebar, Header.
   DashboardLayout accepts { children } and renders <main>{children}</main>.
 - `src/components/templates/` — composed templates:
-  DataPage, DataTable, PeopleDataManager, StudentDataManager,
-  CardsDataManager, AttendanceReportDataManager, ShiftDataManager,
-  FilterDialog, ImportDialog, StudentDetail, StudentForm, RfidCards,
-  RfidEnrollment.
+  DataPage, DashboardTemplate, LoginTemplate.
+- `src/components/data/` — reusable data-page managers and feature components.
+  All data-list routes enter through DataPage; shared table/search/filter and
+  entity-specific editor/import behavior are composed from this folder.
 - `src/components/templates/columns/` — kebab-case per entity:
   staff-columns.jsx, school-columns.jsx, student-columns.jsx,
   teacher-columns.jsx, subject-columns.jsx, rfid-card-columns.jsx,

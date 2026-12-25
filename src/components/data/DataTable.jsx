@@ -12,7 +12,7 @@ import { TableHead } from '@/components/ui/TableHead';
 import { TableHeader } from '@/components/ui/TableHeader';
 import { TableRow } from '@/components/ui/TableRow';
 import { Toolbar } from '@/components/ui/Toolbar';
-import { FilterDialog } from '@/components/templates/FilterDialog';
+import { FilterDialog } from '@/components/data/FilterDialog';
 import { loadXLSX } from '@/lib/shared/xlsx';
 import { showToast } from '@/lib/shared/feedback';
 

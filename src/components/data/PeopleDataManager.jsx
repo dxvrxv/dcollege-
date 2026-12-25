@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Dialog } from '@/components/ui/Dialog';
-import { DataTable } from '@/components/templates/DataTable';
+import { DataTable } from '@/components/data/DataTable';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { STUDENT_TABLE } from '@/lib/shared/constants';
 import { requestConfirmation, showToast } from '@/lib/shared/feedback';
 import { PEOPLE_OPTIONS, TEACHER_SUBJECTS } from '@/lib/people/config';
 import { exportPeopleXlsx } from '@/lib/people/excel';
-import { ImportDialog as PeopleImportDialog } from '@/components/templates/ImportDialog';
+import { ImportDialog as PeopleImportDialog } from '@/components/data/ImportDialog';
 
 function PeopleDirectoryManager({ role, title, columns, searchKey }) {
   const [people, setPeople] = useState([]);

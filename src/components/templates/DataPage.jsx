@@ -1,11 +1,11 @@
 'use client';
 
-import { DataTable } from '@/components/templates/DataTable';
-import { PeopleDataManager } from '@/components/templates/PeopleDataManager';
-import { StudentDataManager } from '@/components/templates/StudentDataManager';
-import { CardsDataManager } from '@/components/templates/CardsDataManager';
-import { AttendanceReportDataManager } from '@/components/templates/AttendanceReportDataManager';
-import { ShiftDataManager } from '@/components/templates/ShiftDataManager';
+import { DataTable } from '@/components/data/DataTable';
+import { PeopleDataManager } from '@/components/data/PeopleDataManager';
+import { StudentDataManager } from '@/components/data/StudentDataManager';
+import { CardsDataManager } from '@/components/data/CardsDataManager';
+import { AttendanceReportDataManager } from '@/components/data/AttendanceReportDataManager';
+import { ShiftDataManager } from '@/components/data/ShiftDataManager';
 
 export function DataPage({ role, ...props }) {
   if (role === 'karyawan' || role === 'pengajar' || role === 'school' || role === 'subject') {

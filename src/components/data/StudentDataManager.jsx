@@ -1,10 +1,10 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import { DataTable } from '@/components/templates/DataTable';
-import { StudentImportDialog } from '@/components/templates/StudentImportDialog';
-import { StudentDetail } from '@/components/templates/StudentDetail';
-import { StudentForm } from '@/components/templates/StudentForm';
+import { DataTable } from '@/components/data/DataTable';
+import { StudentImportDialog } from '@/components/data/StudentImportDialog';
+import { StudentDetail } from '@/components/data/StudentDetail';
+import { StudentForm } from '@/components/data/StudentForm';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { STUDENT_TABLE, hasStudentDraft } from '@/lib/shared/constants';
 import { indonesianCollator, getStudentGradeLevel, normalizeSearchText } from '@/lib/shared/format';
