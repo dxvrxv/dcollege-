@@ -177,7 +177,7 @@ export function AttendanceReportDataManager({ columns = attendanceColumns }) {
           if (column.key === 'shiftName') return <span className="block">{row.shiftName || '-'}<small className="block">{formatShiftTimeRange(row.shifts)}</small></span>;
           if (column.key === 'checkin_at') return <span className="block"><b className="tm">{formatAttendanceTime(row.checkin_at) || '-'}</b>{row.checkin_status && <span className={getCheckInPillClass(row.checkin_status)}>{CHECK_IN_STATUS_LABELS[row.checkin_status]}</span>}</span>;
           if (column.key === 'checkout_at') return row.checkout_at
-            ? <span className="block"><b className="tm">{formatAttendanceTime(row.checkout_at)}</b>{row.checkout_status && <span className={getCheckOutPillClass(row.checkout_status)}>{CHECK_OUT_STATUS_LABELS[row.checkout_status]}</span></span>
+            ? <span className="block"><b className="tm">{formatAttendanceTime(row.checkout_at)}</b>{row.checkout_status && <span className={getCheckOutPillClass(row.checkout_status)}>{CHECK_OUT_STATUS_LABELS[row.checkout_status]}</span>}</span>
             : <span className="muted">Belum pulang</span>;
           if (column.key === 'duration') return row.duration || '-';
           if (column.key === 'uid') return <small>{row.uid}</small>;
