@@ -1,6 +1,8 @@
 export const rfidCardColumns = [
-  { key: 'name', label: 'Name' },
+  [
+    { key: 'name', label: 'Name' },
+    { key: 'rfid_uid', label: 'Card UID' },
+  ],
   { key: 'roleLabel', label: 'Role' },
-  { key: 'rfid_uid', label: 'Card UID' },
   { key: 'statusLabel', label: 'Card status' },
 ];

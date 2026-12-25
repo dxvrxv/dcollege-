@@ -1764,9 +1764,9 @@ function RfidCards({ columns = rfidCardColumns, options, refreshToken, onChanged
         options={options}
         onRowClick={openCard}
         renderCell={(card, column) => {
-          if (column.key === 'name') return <b>{card.name || '-'}</b>;
+          if (column.key === 'name') return card.name || '-';
           if (column.key === 'roleLabel') return <span className="pill">{card.roleLabel}</span>;
-          if (column.key === 'rfid_uid') return <small>{card.rfid_uid}</small>;
+          if (column.key === 'rfid_uid') return card.rfid_uid || '-';
           if (column.key === 'statusLabel') return <span className={card.active ? 'pill ok' : 'pill bad'}>{card.statusLabel}</span>;
           return card[column.key] ?? '-';
         }}
