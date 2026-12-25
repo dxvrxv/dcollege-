@@ -9,11 +9,9 @@
   DashboardLayout accepts { children } and renders <main>{children}</main>.
 - `src/components/templates/` — composed templates:
   DashboardTemplate, LoginTemplate.
-- `src/components/DataManager.jsx` — shared data source/role entry point.
+- `src/components/DataManager.jsx` — single shared data source/role entry point
+  and all data-manager implementations.
 - `src/components/DataTable.jsx` — shared configurable data table.
-- `src/components/data/` — reusable data-page managers and feature components.
-  All data-list routes enter through DataManager; shared table/search/filter and
-  entity-specific editor/import behavior are composed from this folder.
 - `src/components/templates/columns/` — kebab-case per entity:
   staff-columns.jsx, school-columns.jsx, student-columns.jsx,
   teacher-columns.jsx, subject-columns.jsx, rfid-card-columns.jsx,
@@ -38,10 +36,12 @@
 ## Reuse
 - Every data-list route uses `<DataManager>`; configure it with `title`,
   `columns`, `searchKey`, and a data `role` or data/loading callbacks.
+- Import it from `@/components/DataManager`; import the shared table from
+  `@/components/DataTable` when composing a custom data view.
 - People roles are `karyawan`, `pengajar`, `student`, `school`, and `subject`.
   Attendance data roles are `cards`, `reports`, and `shifts`.
 - `DataTable` owns shared search, column-driven filters, pagination, refresh,
   and Excel export. Import is supplied by the data source when supported.
 - FilterDialog and ImportDialog are generic and shared.
 - Do NOT duplicate search/filter/table logic or create entity-specific page
-  templates; keep domain-specific forms and dialogs as reusable managers.
+  templates. Keep all data-manager logic in DataManager.jsx.
