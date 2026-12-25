@@ -1975,6 +1975,7 @@ function AttendanceReportDataManager({ columns = attendanceColumns, options }) {
   const attendanceRows = attendanceMetrics.rows.map(record => ({
     ...record,
     name: record.users?.nama || '',
+    uid: record.users?.rfid_uid || '',
     roleLabel: ROLE_LABELS[record.users?.role] || record.users?.role || '',
     shiftName: record.shifts?.nama_shift || '',
     shiftId: String(record.shift_id ?? ''),
@@ -2054,7 +2055,7 @@ function AttendanceReportDataManager({ columns = attendanceColumns, options }) {
           ? rows => exportAttendanceXlsx(rows.map(row => row.rawRecord), date)
           : undefined}
         renderCell={(row, column) => {
-          if (column.key === 'name') return <span className="block"><b>{row.name || '-'}</b><small className="block">{row.users?.rfid_uid || ''}</small></span>;
+          if (column.key === 'name') return row.name || '-';
           if (column.key === 'roleLabel') return row.roleLabel ? <span className="pill">{row.roleLabel}</span> : '-';
           if (column.key === 'shiftName') return <span className="block">{row.shiftName || '-'}<small className="block">{formatShiftTimeRange(row.shifts)}</small></span>;
           if (column.key === 'checkin_at') return <span className="block"><b className="tm">{formatAttendanceTime(row.checkin_at) || '-'}</b>{row.checkin_status && <span className={getCheckInPillClass(row.checkin_status)}>{CHECK_IN_STATUS_LABELS[row.checkin_status]}</span>}</span>;
@@ -2062,7 +2063,7 @@ function AttendanceReportDataManager({ columns = attendanceColumns, options }) {
             ? <span className="block"><b className="tm">{formatAttendanceTime(row.checkout_at)}</b>{row.checkout_status && <span className={getCheckOutPillClass(row.checkout_status)}>{CHECK_OUT_STATUS_LABELS[row.checkout_status]}</span>}</span>
             : <span className="muted">Belum pulang</span>;
           if (column.key === 'duration') return row.duration || '-';
-          if (column.key === 'uid') return <small>{row.uid}</small>;
+          if (column.key === 'uid') return row.uid || '-';
           return row[column.key] ?? '-';
         }}
       />

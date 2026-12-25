@@ -4,10 +4,19 @@ import { attendanceColumns } from '@/components/templates/columns/attendance-col
 
 export const metadata = { title: 'Laporan Absensi' };
 
+const options = {
+  importButton: false,
+  exportButton: true,
+  searchBar: true,
+  filterButton: true,
+  refreshButton: true,
+  insertButton: false,
+};
+
 export default function Page() {
   return (
     <Suspense fallback={null}>
-      <DataManager title="Attendance Reports" columns={attendanceColumns} role="reports" />
+      <DataManager title="Attendance Reports" columns={attendanceColumns} role="reports" options={options} />
     </Suspense>
   );
 }
