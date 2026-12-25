@@ -318,11 +318,9 @@ export function DataTable({
                       ? getColumnValue(row, group[0], renderCell)
                       : <div className="grid gap-1">{group.map((column, fieldIndex) => (
                           <span key={column.key} className="block">
-                            {renderCell
-                              ? getColumnValue(row, column, renderCell)
-                              : fieldIndex === 0
-                                ? <b>{getColumnValue(row, column)}</b>
-                                : <small className="block text-slate-500">{getColumnValue(row, column)}</small>}
+                            {fieldIndex === 0
+                              ? <b>{getColumnValue(row, column, renderCell)}</b>
+                              : <small className="block text-slate-500">{getColumnValue(row, column, renderCell)}</small>}
                           </span>
                         ))}</div>}
                   </TableCell>

@@ -1373,9 +1373,9 @@ function StudentDataManager({ title, columns, searchKey, options }) {
         options={options}
         onRowClick={student => setViewId(student.id)}
         renderCell={(student, column) => {
-          if (column.key === 'name') return <b>{student.name || '-'}</b>;
+          if (column.key === 'name') return student.name || '-';
           if (column.key === 'studentId') {
-            return <small className="block text-slate-500">{[student.studentId, student.asal_sekolah].filter(Boolean).join(' · ') || '-'}</small>;
+            return [student.studentId, student.asal_sekolah].filter(Boolean).join(' · ') || '-';
           }
           if (column.key === 'grade') return student.grade ? <span className="pill">{student.grade}</span> : '-';
           if (column.key === 'rfid_uid') {
