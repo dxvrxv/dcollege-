@@ -1,0 +1,43 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(dashboard)/layout,_N_T_/(dashboard)/attendance/layout,_N_T_/(dashboard)/attendance/reports/layout,_N_T_/(dashboard)/attendance/reports/page,_N_T_/attendance/reports"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/!KGRhc2hib2FyZCk/attendance/reports/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 96,
+        "slots": {
+          "children": {
+            "hints": 96,
+            "slots": {
+              "children": {
+                "hints": 96,
+                "slots": {
+                  "children": {
+                    "hints": 160,
+                    "slots": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/bbfbdc8ef77288c80ba47334dcb8609ef390f2e97af05c6676abf772b6e8d2fb/$/attendance/reports",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(dashboard)/attendance/reports/page"
+    },
+    "isFallback": false
+  }
+}

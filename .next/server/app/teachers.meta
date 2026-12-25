@@ -1,0 +1,38 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(dashboard)/layout,_N_T_/(dashboard)/teachers/layout,_N_T_/(dashboard)/teachers/page,_N_T_/teachers"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/!KGRhc2hib2FyZCk/teachers/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 96,
+        "slots": {
+          "children": {
+            "hints": 96,
+            "slots": {
+              "children": {
+                "hints": 160,
+                "slots": null
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/ca2ec8c528bce6aae3a2536ea85d7755e468d6c50eb90dbf16c45dcbbaddd32e/$/teachers",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(dashboard)/teachers/page"
+    },
+    "isFallback": false
+  }
+}

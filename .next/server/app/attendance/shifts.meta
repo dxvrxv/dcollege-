@@ -1,0 +1,43 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(dashboard)/layout,_N_T_/(dashboard)/attendance/layout,_N_T_/(dashboard)/attendance/shifts/layout,_N_T_/(dashboard)/attendance/shifts/page,_N_T_/attendance/shifts"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/!KGRhc2hib2FyZCk/attendance/shifts/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 96,
+        "slots": {
+          "children": {
+            "hints": 96,
+            "slots": {
+              "children": {
+                "hints": 96,
+                "slots": {
+                  "children": {
+                    "hints": 160,
+                    "slots": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/9f5f2903332f5f3c6daf20fb6bbbb7e8dd2d9214f3c8c040d0b3890ce7c1bdcf/$/attendance/shifts",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(dashboard)/attendance/shifts/page"
+    },
+    "isFallback": false
+  }
+}

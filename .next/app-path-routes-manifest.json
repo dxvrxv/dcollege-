@@ -1,0 +1,18 @@
+{
+  "/(dashboard)/attendance/cards/page": "/attendance/cards",
+  "/(dashboard)/attendance/page": "/attendance",
+  "/(dashboard)/attendance/reports/page": "/attendance/reports",
+  "/(dashboard)/attendance/shifts/page": "/attendance/shifts",
+  "/(dashboard)/page": "/",
+  "/(dashboard)/schools/page": "/schools",
+  "/(dashboard)/staff/page": "/staff",
+  "/(dashboard)/students/page": "/students",
+  "/(dashboard)/subjects/page": "/subjects",
+  "/(dashboard)/teachers/page": "/teachers",
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/api/attendance/tap/route": "/api/attendance/tap",
+  "/api/rfid/enrollment/route": "/api/rfid/enrollment",
+  "/icon.svg/route": "/icon.svg",
+  "/login/page": "/login"
+}

@@ -1,0 +1,3 @@
+{
+  "/api/rfid/enrollment/route": "app/api/rfid/enrollment/route.js"
+}

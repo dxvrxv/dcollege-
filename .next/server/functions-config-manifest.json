@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "functions": {
+    "/api/attendance/tap": {},
+    "/api/rfid/enrollment": {}
+  }
+}

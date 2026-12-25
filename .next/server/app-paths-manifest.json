@@ -1,0 +1,18 @@
+{
+  "/(dashboard)/attendance/cards/page": "app/(dashboard)/attendance/cards/page.js",
+  "/(dashboard)/attendance/page": "app/(dashboard)/attendance/page.js",
+  "/(dashboard)/attendance/reports/page": "app/(dashboard)/attendance/reports/page.js",
+  "/(dashboard)/attendance/shifts/page": "app/(dashboard)/attendance/shifts/page.js",
+  "/(dashboard)/page": "app/(dashboard)/page.js",
+  "/(dashboard)/schools/page": "app/(dashboard)/schools/page.js",
+  "/(dashboard)/staff/page": "app/(dashboard)/staff/page.js",
+  "/(dashboard)/students/page": "app/(dashboard)/students/page.js",
+  "/(dashboard)/subjects/page": "app/(dashboard)/subjects/page.js",
+  "/(dashboard)/teachers/page": "app/(dashboard)/teachers/page.js",
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/attendance/tap/route": "app/api/attendance/tap/route.js",
+  "/api/rfid/enrollment/route": "app/api/rfid/enrollment/route.js",
+  "/icon.svg/route": "app/icon.svg/route.js",
+  "/login/page": "app/login/page.js"
+}

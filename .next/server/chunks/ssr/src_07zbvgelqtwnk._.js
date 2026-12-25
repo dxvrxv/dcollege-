@@ -1,0 +1,3 @@
+module.exports=[(()=>{"use strict";return[30244,a=>{var b=a.i(7997),c=a.i(29135);a.s(["default",0,function({children:a}){return(0,b.jsx)(c.DashboardLayout,{children:a})}])},74448,a=>{let b=(0,a.i(11857).registerClientReference)(function(){throw Error("Attempted to call DashboardLayout() from the server but DashboardLayout is on the client. It's not possible to invoke a client function from the server, it can only be rendered as a Component or passed to props of a Client Component.")},"[project]/src/components/layout/DashboardLayout.jsx","DashboardLayout");a.s(["DashboardLayout",0,b])},29135,a=>{var b=a.i(74448);a.n(b)}]})(),25216,function(a){a.n(a.i(30244))}];
+
+//# sourceMappingURL=src_07zbvgelqtwnk._.js.map
