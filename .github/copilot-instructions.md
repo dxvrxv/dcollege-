@@ -8,7 +8,7 @@
 - `src/components/layout/` — shell: DashboardLayout, Sidebar, Header.
   DashboardLayout accepts { children } and renders <main>{children}</main>.
 - `src/components/templates/` — composed templates:
-  DashboardTemplate, LoginTemplate.
+  DashboardTemplate, LoginTemplate, DataPageTemplate.
 - `src/components/DataManager.jsx` — single shared data source/role entry point
   and all data-manager implementations.
 - `src/components/DataTable.jsx` — shared configurable data table.
@@ -42,6 +42,10 @@
   Attendance data roles are `cards`, `reports`, and `shifts`.
 - `DataTable` owns shared search, column-driven filters, pagination, refresh,
   and Excel export. Import is supplied by the data source when supported.
+- DataPageTemplate accepts grouped columns as arrays of up to two fields; the
+  fields render stacked in one table column. `options` or `option` controls
+  searchBar, filterButton, refreshButton, importButton, exportButton, and
+  insertButton.
 - FilterDialog and ImportDialog are generic and shared.
 - Do NOT duplicate search/filter/table logic or create entity-specific page
   templates. Keep all data-manager logic in DataManager.jsx.

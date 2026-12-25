@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { Autocomplete } from '@/components/ui/Autocomplete';
 import { Dialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
-import { DataTable } from '@/components/DataTable';
+import { DataPageTemplate } from '@/components/templates/DataPageTemplate';
 import { supabaseClient, fetchAllRows } from '@/lib/shared/supabase';
 import { STUDENT_TABLE, hasStudentDraft, STUDENT_DRAFT_STORAGE_KEY, GRADE_LEVELS } from '@/lib/shared/constants';
 import { requestConfirmation, showToast } from '@/lib/shared/feedback';
@@ -162,7 +162,7 @@ function ImportDialog({ role, title, people, onClose, onDone }) {
   );
 }
 
-function PeopleDirectoryManager({ role, title, columns, searchKey }) {
+function PeopleDirectoryManager({ role, title, columns, searchKey, options }) {
   const [people, setPeople] = useState([]);
   const [status, setStatus] = useState('loading');
   const [viewing, setViewing] = useState(null);
@@ -227,6 +227,7 @@ function PeopleDirectoryManager({ role, title, columns, searchKey }) {
     () => people.map(person => ({
       ...person,
       name: person.name || person.nama || '',
+      nik: person.nomor_identitas || '',
       position: person.posisi || '',
       unit: person.unit_kerja || '',
       subject: Array.isArray(person.mata_pelajaran) ? person.mata_pelajaran.join(', ') : '',
@@ -285,7 +286,7 @@ function PeopleDirectoryManager({ role, title, columns, searchKey }) {
 
   return (
     <>
-      <DataTable
+      <DataPageTemplate
         title={title}
         columns={columns}
         data={tableData}
@@ -297,17 +298,13 @@ function PeopleDirectoryManager({ role, title, columns, searchKey }) {
         onRefresh={load}
         onImport={canManagePeople ? () => setImportOpen(true) : undefined}
         onExport={canManagePeople ? rows => exportPeopleXlsx(rows, role) : undefined}
+        onInsert={canManagePeople ? () => setEditing({}) : undefined}
+        insertLabel={`Tambah ${title.toLowerCase()}`}
+        options={options}
         onRowClick={canManagePeople ? row => {
           const selectedPerson = people.find(person => person.id === row.id);
           if (selectedPerson) setViewing(selectedPerson);
         } : undefined}
-        headerActions={canManagePeople ? (
-          <>
-            <button type="button" className="btn" onClick={() => setEditing({})}>
-              <Icon name="plus" />Tambah {title.toLowerCase()}
-            </button>
-          </>
-        ) : null}
         emptyMessage={role === 'school' ? 'No schools have been added to student records yet.' : role === 'subject' ? 'No subjects have been assigned to teachers yet.' : `Belum ada ${title.toLowerCase()}.`}
       />
 
@@ -475,8 +472,8 @@ function PeopleDirectoryManager({ role, title, columns, searchKey }) {
   );
 }
 
-function PeopleDataManager({ role, title, columns, searchKey }) {
-  return <PeopleDirectoryManager role={role} title={title} columns={columns} searchKey={searchKey} />;
+function PeopleDataManager({ role, title, columns, searchKey, options }) {
+  return <PeopleDirectoryManager role={role} title={title} columns={columns} searchKey={searchKey} options={options} />;
 }
 
 const Item = ({ label, value, isWide, children }) => {
@@ -1254,7 +1251,7 @@ function StudentImportDialog({ existingStudents, onClose, onDone }) {
   );
 }
 
-function StudentDataManager({ title, columns, searchKey }) {
+function StudentDataManager({ title, columns, searchKey, options }) {
   const [all, setAll] = useState([]);
   const [rfidByStudent, setRfidByStudent] = useState({});
   const [rfidLoadError, setRfidLoadError] = useState(false);
@@ -1357,7 +1354,7 @@ function StudentDataManager({ title, columns, searchKey }) {
 
   return (
     <>
-      <DataTable
+      <DataPageTemplate
         title={title}
         columns={columns}
         data={tableData}
@@ -1370,12 +1367,11 @@ function StudentDataManager({ title, columns, searchKey }) {
         onRefresh={load}
         onImport={() => setImportOpen(true)}
         onExport={rows => exportStudentRowsToXlsx(rows)}
+        onInsert={() => setEditing('new')}
+        insertLabel="Tambah pelajar"
+        insertAttributes={draftFlag ? { 'data-draft': '' } : undefined}
+        options={options}
         onRowClick={student => setViewId(student.id)}
-        headerActions={
-          <>
-            <button type="button" className="btn" data-draft={draftFlag ? '' : undefined} onClick={() => setEditing('new')}><Icon name="plus" />Tambah pelajar</button>
-          </>
-        }
         renderCell={(student, column) => {
           if (column.key === 'name') {
             return (
@@ -1668,7 +1664,7 @@ function normalizeUid(value) {
   return String(value || '').trim().replace(/[\s:-]/g, '').toUpperCase();
 }
 
-function RfidCards({ columns = rfidCardColumns, refreshToken, onChanged }) {
+function RfidCards({ columns = rfidCardColumns, options, refreshToken, onChanged, onAdd }) {
   const [cards, setCards] = useState([]);
   const [status, setStatus] = useState('loading');
   const [refreshing, setRefreshing] = useState(false);
@@ -1756,7 +1752,7 @@ function RfidCards({ columns = rfidCardColumns, refreshToken, onChanged }) {
 
   return (
     <>
-      <DataTable
+      <DataPageTemplate
         title="Registered RFID cards"
         description="Disabling a card also disables attendance access. Removing a UID keeps the person and attendance history."
         columns={columns}
@@ -1767,6 +1763,9 @@ function RfidCards({ columns = rfidCardColumns, refreshToken, onChanged }) {
         emptyMessage={cards.length ? 'No cards match the search or filters.' : 'No RFID cards registered yet.'}
         refreshing={refreshing}
         onRefresh={load}
+        onInsert={onAdd}
+        insertLabel="Tambah kartu RFID"
+        options={options}
         onRowClick={openCard}
         renderCell={(card, column) => {
           if (column.key === 'name') return <b>{card.name || '-'}</b>;
@@ -1865,7 +1864,7 @@ function RfidCards({ columns = rfidCardColumns, refreshToken, onChanged }) {
   );
 }
 
-function CardsDataManager({ columns }) {
+function CardsDataManager({ columns, options }) {
   const [open, setOpen] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
 
@@ -1873,17 +1872,13 @@ function CardsDataManager({ columns }) {
 
   return (
     <>
-      <div className="head">
-        <div>
-          <h1>Data Kartu</h1>
-          <p className="muted">Kelola kartu RFID dan penghubungannya dengan pengguna.</p>
-        </div>
-        <button type="button" className="btn" onClick={() => setOpen(true)}>
-          <Icon name="plus" />Tambah kartu RFID
-        </button>
-      </div>
-
-      <RfidCards columns={columns} refreshToken={refreshToken} onChanged={refresh} />
+      <RfidCards
+        columns={columns}
+        options={options}
+        refreshToken={refreshToken}
+        onChanged={refresh}
+        onAdd={() => setOpen(true)}
+      />
 
       {open && (
         <RfidEnrollment
@@ -1907,7 +1902,7 @@ const getCheckInPillClass = status => (status === 'late' ? 'pill warn' : 'pill o
 const getCheckOutPillClass = status => (status === 'late' ? 'pill warn' : 'pill ok');
 const getLastActivityTimestamp = record => new Date(record.checkout_at || record.checkin_at || 0).getTime();
 
-function AttendanceReportDataManager({ columns = attendanceColumns }) {
+function AttendanceReportDataManager({ columns = attendanceColumns, options }) {
   const searchParams = useSearchParams();
   const [date, setDate] = useState(''); // Set after mount to avoid a server/client date mismatch.
   const [records, setRecords] = useState([]);
@@ -2029,7 +2024,7 @@ function AttendanceReportDataManager({ columns = attendanceColumns }) {
         </div>
       </div>
 
-      <DataTable
+      <DataPageTemplate
         title="Laporan Absensi"
         description={`${date ? formatAttendanceDate(date) : '…'}${updatedAt ? ` · diperbarui ${formatAttendanceTime(updatedAt.toISOString())}` : ''}`}
         key={role}
@@ -2058,6 +2053,7 @@ function AttendanceReportDataManager({ columns = attendanceColumns }) {
             : 'Belum ada pengguna aktif.'}
         refreshing={refreshing}
         onRefresh={() => load()}
+        options={options}
         onExport={tab === 'hadir'
           ? rows => exportAttendanceXlsx(rows.map(row => row.rawRecord), date)
           : undefined}
@@ -2080,7 +2076,7 @@ function AttendanceReportDataManager({ columns = attendanceColumns }) {
 
 const EMPTY = { nama_shift: '', start_time: '07:00', end_time: '15:00', tolerance_minutes: 10 };
 
-function ShiftDataManager({ columns = shiftColumns }) {
+function ShiftDataManager({ columns = shiftColumns, options }) {
   const [rows, setRows] = useState([]);
   const [status, setStatus] = useState('loading');
   const [form, setForm] = useState(EMPTY);
@@ -2177,7 +2173,7 @@ function ShiftDataManager({ columns = shiftColumns }) {
 
   return (
     <>
-      <DataTable
+      <DataPageTemplate
         title="Shift"
         description="Atur jam kerja dan toleransi keterlambatan untuk absensi."
         columns={columns}
@@ -2187,8 +2183,10 @@ function ShiftDataManager({ columns = shiftColumns }) {
         emptyMessage="Belum ada shift. Tambahkan shift pertama."
         refreshing={status === 'loading'}
         onRefresh={load}
+        onInsert={() => openForm()}
+        insertLabel="Tambah shift"
+        options={options}
         onRowClick={setSelected}
-        headerActions={<button type="button" className="btn" onClick={() => openForm()}><Icon name="plus" />Tambah shift</button>}
         renderCell={(shiftRecord, column) => {
           if (column.key === 'nama_shift') return <b>{shiftRecord.nama_shift}</b>;
           if (column.key === 'start_time' || column.key === 'end_time') return String(shiftRecord[column.key] || '').slice(0, 5);
@@ -2271,24 +2269,25 @@ function ShiftDataManager({ columns = shiftColumns }) {
   );
 }
 
-export function DataManager({ role, ...props }) {
+export function DataManager({ role, option, options, ...props }) {
+  const pageOptions = options || option;
   if (role === 'karyawan' || role === 'pengajar' || role === 'school' || role === 'subject') {
-    return <PeopleDataManager role={role} {...props} />;
+    return <PeopleDataManager role={role} options={pageOptions} {...props} />;
   }
   if (role === 'student') {
-    return <StudentDataManager {...props} />;
+    return <StudentDataManager options={pageOptions} {...props} />;
   }
   if (role === 'cards') {
-    return <CardsDataManager {...props} />;
+    return <CardsDataManager options={pageOptions} {...props} />;
   }
   if (role === 'reports') {
-    return <AttendanceReportDataManager {...props} />;
+    return <AttendanceReportDataManager options={pageOptions} {...props} />;
   }
   if (role === 'shifts') {
-    return <ShiftDataManager {...props} />;
+    return <ShiftDataManager options={pageOptions} {...props} />;
   }
   if (Array.isArray(props.data) && Array.isArray(props.columns)) {
-    return <DataTable {...props} />;
+    return <DataPageTemplate options={pageOptions} {...props} />;
   }
   throw new Error(`Unsupported DataManager role: ${String(role)}`);
 }

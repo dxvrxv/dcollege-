@@ -87,6 +87,22 @@ function FilterDialog({ title, filters, values, count, onToggle, onClear, onClos
   );
 }
 
+function flattenColumns(columns) {
+  return columns.flatMap(column => {
+    if (!Array.isArray(column)) return [column];
+    if (!column.length || column.length > 2) {
+      throw new Error('Grouped table columns must contain one or two fields.');
+    }
+    return column;
+  });
+}
+
+function getColumnValue(row, column, renderCell) {
+  if (renderCell) return renderCell(row, column);
+  const value = row[column.key];
+  return Array.isArray(value) ? value.join(', ') : value ?? '-';
+}
+
 async function exportVisibleData(rows, columns, title) {
   if (!rows.length) {
     showToast('Tidak ada data untuk diunduh', 'err');
@@ -94,13 +110,14 @@ async function exportVisibleData(rows, columns, title) {
   }
   const XLSX = await loadXLSX();
   if (!XLSX) return;
-  const values = rows.map(row => Object.fromEntries(columns.map(column => {
+  const exportColumns = flattenColumns(columns);
+  const values = rows.map(row => Object.fromEntries(exportColumns.map(column => {
     const rawValue = row[column.key];
     const value = column.format ? column.format(rawValue, row) : rawValue;
     return [column.label, Array.isArray(value) ? value.join(', ') : value ?? ''];
   })));
   const worksheet = XLSX.utils.json_to_sheet(values);
-  worksheet['!cols'] = columns.map(() => ({ wch: 22 }));
+  worksheet['!cols'] = exportColumns.map(() => ({ wch: 22 }));
   const workbook = XLSX.utils.book_new();
   const sheetName = title.replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31).trim() || 'Data';
   XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
@@ -129,14 +146,30 @@ export function DataTable({
   onImport,
   onExport,
   initialFilters = {},
+  options: configuredOptions,
+  option,
+  onInsert,
+  insertLabel,
+  insertAttributes,
 }) {
   const [searchValue, setSearchValue] = useState('');
   const [filterValues, setFilterValues] = useState(initialFilters);
   const [filterOpen, setFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
   const pageSize = 10;
+  const visibleColumns = useMemo(() => columns.map(column => Array.isArray(column) ? column : [column]), [columns]);
+  const searchableColumns = useMemo(() => flattenColumns(columns), [columns]);
+  const controls = {
+    searchBar: true,
+    filterButton: true,
+    refreshButton: Boolean(onRefresh),
+    importButton: Boolean(onImport),
+    exportButton: true,
+    insertButton: Boolean(onInsert),
+    ...(configuredOptions || option),
+  };
   const availableFilters = useMemo(
-    () => filters ?? columns.map(column => {
+    () => filters ?? searchableColumns.map(column => {
         const values = [...new Set(data.flatMap(row => {
           const value = row[column.key];
           return Array.isArray(value) ? value.map(String) : value == null || value === '' ? [] : [String(value)];
@@ -147,12 +180,12 @@ export function DataTable({
           options: values.map(value => ({ value, label: value })),
         } : null;
       }).filter(Boolean),
-    [columns, data, filters],
+    [data, filters, searchableColumns],
   );
 
   const filteredData = useMemo(() => {
     return data.filter(row => {
-      const searchKeys = [...new Set([searchKey, ...columns.map(column => column.key)].filter(Boolean))];
+      const searchKeys = [...new Set([searchKey, ...searchableColumns.map(column => column.key)].filter(Boolean))];
       const searchText = searchKeys
         .map(key => {
           const value = row[key];
@@ -170,7 +203,7 @@ export function DataTable({
       });
       return matchesSearch && matchesFilters;
     });
-  }, [availableFilters, columns, data, filterValues, searchKey, searchValue]);
+  }, [availableFilters, data, filterValues, searchKey, searchableColumns, searchValue]);
 
   const pageCount = Math.max(1, Math.ceil(filteredData.length / pageSize));
   const visibleRows = filteredData.slice((page - 1) * pageSize, page * pageSize);
@@ -218,47 +251,58 @@ export function DataTable({
           {description && <p className="muted">{description}</p>}
         </div>
         <div className="row">
-          {onRefresh && (
+          {controls.refreshButton && onRefresh && (
             <button type="button" className="icon-btn" aria-label="Refresh data" disabled={refreshing} onClick={onRefresh}>
               <Icon name="refresh" />
             </button>
           )}
-          {onImport && <button type="button" className="btn ghost" onClick={onImport}><Icon name="up" />Import Excel</button>}
-          <button type="button" className="btn ghost" onClick={() => (onExport || (rows => exportVisibleData(rows, columns, title)))(filteredData)}>
-            <Icon name="down" />Export Excel
-          </button>
+          {controls.importButton && onImport && <button type="button" className="btn ghost" onClick={onImport}><Icon name="up" />Import Excel</button>}
+          {controls.exportButton && (
+            <button type="button" className="btn ghost" onClick={() => (onExport || (rows => exportVisibleData(rows, columns, title)))(filteredData)}>
+              <Icon name="down" />Export Excel
+            </button>
+          )}
+          {controls.insertButton && onInsert && (
+            <button type="button" className="btn" onClick={onInsert} {...insertAttributes}><Icon name="plus" />{insertLabel || `Add ${title.toLowerCase()}`}</button>
+          )}
           {headerActions}
         </div>
       </div>
       <Toolbar className="toolbar">
-        <div className="search">
-          <Icon name="search" />
-          <SearchInput value={searchValue} onChange={handleSearch} placeholder={`Search ${title.toLowerCase()}...`} aria-label={`Search ${title}`} />
-        </div>
-          {availableFilters.length > 0 && (
-            <button type="button" className="btn ghost" onClick={() => setFilterOpen(true)} aria-haspopup="dialog">
-              <Icon name="filter" size={16} />
-              Filter
-              {activeFilterCount > 0 && <b>{activeFilterCount}</b>}
-            </button>
-          )}
-          {hasActiveFilters && <button type="button" className="btn ghost" onClick={resetFilters}>Reset</button>}
+        {controls.searchBar && (
+          <div className="search">
+            <Icon name="search" />
+            <SearchInput value={searchValue} onChange={handleSearch} placeholder={`Search ${title.toLowerCase()}...`} aria-label={`Search ${title}`} />
+          </div>
+        )}
+        {controls.filterButton && availableFilters.length > 0 && (
+          <button type="button" className="btn ghost" onClick={() => setFilterOpen(true)} aria-haspopup="dialog">
+            <Icon name="filter" size={16} />
+            Filter
+            {activeFilterCount > 0 && <b>{activeFilterCount}</b>}
+          </button>
+        )}
+        {hasActiveFilters && <button type="button" className="btn ghost" onClick={resetFilters}>Reset</button>}
       </Toolbar>
       <Card className="card tbl-wrap">
         <Table className="tbl">
           <TableHeader>
             <TableRow>
-              {columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}
+              {visibleColumns.map((group, index) => (
+                <TableHead key={group.map(column => column.key).join('-') || index}>
+                  {group.map(column => column.label).join(' / ')}
+                </TableHead>
+              ))}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell className="text-center text-slate-500" colSpan={columns.length}>Loading...</TableCell>
+                <TableCell className="text-center text-slate-500" colSpan={visibleColumns.length}>Loading...</TableCell>
               </TableRow>
             ) : errorMessage ? (
               <TableRow>
-                <TableCell className="text-center text-red-700" colSpan={columns.length}>{errorMessage}</TableCell>
+                <TableCell className="text-center text-red-700" colSpan={visibleColumns.length}>{errorMessage}</TableCell>
               </TableRow>
             ) : visibleRows.map((row, rowIndex) => (
               <TableRow
@@ -268,20 +312,25 @@ export function DataTable({
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 onKeyDown={onRowClick ? event => event.key === 'Enter' && onRowClick(row) : undefined}
               >
-                {columns.map(column => (
-                  <TableCell key={column.key}>
-                    {renderCell
-                      ? renderCell(row, column)
-                      : Array.isArray(row[column.key])
-                        ? row[column.key].join(', ')
-                        : row[column.key] ?? '-'}
+                {visibleColumns.map((group, index) => (
+                  <TableCell key={group.map(column => column.key).join('-') || index}>
+                    {group.length === 1
+                      ? getColumnValue(row, group[0], renderCell)
+                      : <div className="grid gap-1">{group.map(column => (
+                          <span key={column.key} className="block">
+                            <small className="muted">{column.label}</small>
+                            {renderCell
+                              ? getColumnValue(row, column, renderCell)
+                              : <b>{getColumnValue(row, column)}</b>}
+                          </span>
+                        ))}</div>}
                   </TableCell>
                 ))}
               </TableRow>
             ))}
             {!loading && !errorMessage && !visibleRows.length && (
               <TableRow>
-                <TableCell className="empty" colSpan={columns.length}>{emptyMessage}</TableCell>
+                <TableCell className="empty" colSpan={visibleColumns.length}>{emptyMessage}</TableCell>
               </TableRow>
             )}
           </TableBody>
